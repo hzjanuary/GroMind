@@ -1,15 +1,26 @@
+// src/Account.jsx
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from './AuthContext.jsx';
+import { useAuth } from './hooks/useAuth.js';
+import { useDemo } from './hooks/useDemo.js';
+import { apiClient, getAuthConfig } from './lib/api.js';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import SimpleLayout from './layouts/SimpleLayout.jsx';
-
-const BACKEND_URL = 'http://localhost:5000';
+import {
+  ArrowLeft,
+  FlaskConical,
+  MapPin,
+  Plus,
+  Trash2,
+  User,
+} from 'lucide-react';
 
 export default function Account() {
   const { user, token, refreshUser, isAuthenticated } = useAuth();
+  const { isDemoMode, disableDemoMode } = useDemo();
   const navigate = useNavigate();
+
   const [name, setName] = useState(user?.name || '');
   const [addresses, setAddresses] = useState(user?.addresses || []);
   const [username, setUsername] = useState(user?.username || '');
@@ -25,10 +36,10 @@ export default function Account() {
   const [status, setStatus] = useState(null);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !isDemoMode) {
       refreshUser();
     }
-  }, [isAuthenticated, refreshUser]);
+  }, [isAuthenticated, isDemoMode, refreshUser]);
 
   useEffect(() => {
     setName(user?.name || '');
@@ -36,56 +47,90 @@ export default function Account() {
     setAddresses(user?.addresses || []);
   }, [user]);
 
-  const authHeader = { headers: { Authorization: `Bearer ${token}` } };
-
-  if (!isAuthenticated) {
+  if (isDemoMode) {
     return (
       <SimpleLayout>
-        <div className="container mx-auto p-4">
-          <div className="flex items-center justify-between mb-4">
-            <h1 className="text-2xl font-bold">Tài khoản của tôi</h1>
-            <Button variant="outline" onClick={() => navigate('/')}>
-              ← Quay về trang chủ
-            </Button>
+        <div className="container mx-auto px-4 py-10 max-w-xl">
+          <div className="rounded-3xl border border-border bg-card p-8 text-center space-y-4">
+            <FlaskConical className="h-10 w-10 text-[#D95D22] mx-auto" />
+            <h1 className="font-editorial text-2xl font-bold text-foreground">
+              Tài khoản của tôi
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Thông tin tài khoản và sổ địa chỉ không khả dụng trong chế độ dữ liệu mẫu cục bộ.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              <Button type="button" onClick={disableDemoMode}>
+                Quay lại dữ liệu thật
+              </Button>
+              <Button type="button" variant="outline" onClick={() => navigate('/')}>
+                Về cửa hàng
+              </Button>
+            </div>
           </div>
-          <p>Vui lòng đăng nhập để quản lý tài khoản.</p>
         </div>
       </SimpleLayout>
     );
   }
 
-  const handleUpdateProfile = async () => {
+  if (!isAuthenticated) {
+    return (
+      <SimpleLayout>
+        <div className="container mx-auto px-4 py-10 max-w-md">
+          <Card className="rounded-3xl border-border p-8 text-center space-y-4">
+            <User className="h-10 w-10 text-primary mx-auto" />
+            <h1 className="font-editorial text-2xl font-bold text-foreground">
+              Tài khoản của tôi
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Vui lòng đăng nhập để quản lý thông tin cá nhân và địa chỉ giao hàng.
+            </p>
+            <Button type="button" onClick={() => navigate('/')}>
+              <ArrowLeft className="h-4 w-4 mr-1.5" />
+              Quay về trang chủ
+            </Button>
+          </Card>
+        </div>
+      </SimpleLayout>
+    );
+  }
+
+  const handleUpdateProfile = async (e) => {
+    e.preventDefault();
     try {
-      const res = await axios.put(
-        `${BACKEND_URL}/api/auth/update-profile`,
+      const res = await apiClient.put(
+        '/auth/update-profile',
         { name, username },
-        authHeader,
+        getAuthConfig(token),
       );
       if (res.data.success) {
-        setStatus({ type: 'success', text: 'Cập nhật thành công' });
+        setStatus({ type: 'success', text: 'Đã cập nhật thông tin tài khoản.' });
         refreshUser();
       }
     } catch (err) {
-      setStatus({ type: 'error', text: err.response?.data?.error || 'Lỗi' });
+      setStatus({
+        type: 'error',
+        text: err.response?.data?.error || 'Không thể cập nhật thông tin.',
+      });
     }
   };
 
-  const handleAddAddress = async () => {
-    // client-side phone validation
+  const handleAddAddress = async (e) => {
+    e.preventDefault();
     const phoneRegex = /^0\d{9,10}$/;
     if (newAddr.phone && !phoneRegex.test(newAddr.phone)) {
       setStatus({
         type: 'error',
-        text: 'Số điện thoại không hợp lệ (ví dụ: 0xxxxxxxxx)',
+        text: 'Số điện thoại không hợp lệ (ví dụ: 0912345678)',
       });
       return;
     }
 
     try {
-      const res = await axios.post(
-        `${BACKEND_URL}/api/auth/addresses`,
+      const res = await apiClient.post(
+        '/auth/addresses',
         newAddr,
-        authHeader,
+        getAuthConfig(token),
       );
       if (res.data.success) {
         setAddresses(res.data.addresses);
@@ -98,164 +143,256 @@ export default function Account() {
           label: '',
           phone: '',
         });
+        setStatus({ type: 'success', text: 'Đã thêm địa chỉ giao hàng mới.' });
         refreshUser();
       }
     } catch (err) {
-      setStatus({ type: 'error', text: err.response?.data?.error || 'Lỗi' });
+      setStatus({
+        type: 'error',
+        text: err.response?.data?.error || 'Không thể thêm địa chỉ.',
+      });
     }
   };
 
   const handleDeleteAddress = async (idx) => {
     try {
-      const res = await axios.delete(
-        `${BACKEND_URL}/api/auth/addresses/${idx}`,
-        authHeader,
+      const res = await apiClient.delete(
+        `/auth/addresses/${idx}`,
+        getAuthConfig(token),
       );
       if (res.data.success) {
         setAddresses(res.data.addresses);
+        setStatus({ type: 'success', text: 'Đã xóa địa chỉ.' });
         refreshUser();
       }
     } catch (err) {
-      setStatus({ type: 'error', text: err.response?.data?.error || 'Lỗi' });
+      setStatus({
+        type: 'error',
+        text: err.response?.data?.error || 'Không thể xóa địa chỉ.',
+      });
     }
   };
 
   return (
     <SimpleLayout>
-      <div className="container mx-auto p-4">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold">Tài khoản của tôi</h1>
-          <Button variant="outline" onClick={() => navigate('/')}>
-            ← Quay về trang chủ
+      <div className="container mx-auto px-4 py-8 max-w-4xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-secondary text-primary flex items-center justify-center">
+              <User className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="font-editorial text-2xl sm:text-3xl font-bold text-foreground">
+                Tài khoản của tôi
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                Quản lý hồ sơ cá nhân và sổ địa chỉ nhận hàng
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => navigate('/')}
+            className="rounded-full"
+          >
+            <ArrowLeft className="h-4 w-4 mr-1.5" />
+            Quay về trang chủ
           </Button>
         </div>
 
-        <section className="mb-6">
-          <h2 className="font-semibold mb-2">Thông tin tài khoản</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="p-2 border rounded"
-            />
-            <input
-              placeholder="Username"
-              value={username}
-              disabled
-              className="p-2 border rounded bg-gray-100 cursor-not-allowed"
-            />
-            <div />
-            <Button onClick={handleUpdateProfile}>Lưu thông tin</Button>
+        {status && (
+          <div
+            role="status"
+            className={`rounded-xl border px-4 py-3 text-sm ${
+              status.type === 'error'
+                ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                : 'border-primary/30 bg-secondary text-primary'
+            }`}
+          >
+            {status.text}
           </div>
-          {status && (
-            <p
-              className={
-                status.type === 'error' ? 'text-red-500' : 'text-green-500'
-              }
+        )}
+
+        {/* Profile Form */}
+        <Card className="rounded-2xl border-border shadow-xs">
+          <CardHeader>
+            <CardTitle className="text-lg">Thông tin tài khoản</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form
+              onSubmit={handleUpdateProfile}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
             >
-              {status.text}
-            </p>
-          )}
-        </section>
-
-        <section>
-          <h2 className="font-semibold mb-2">Địa chỉ giao hàng</h2>
-          <div className="space-y-3 mb-4">
-            {addresses.length === 0 && (
-              <p className="text-muted-foreground">Chưa có địa chỉ.</p>
-            )}
-            {addresses.map((a, i) => (
-              <div
-                key={i}
-                className="p-3 border rounded flex justify-between items-center"
-              >
-                <div>
-                  <div className="font-medium">
-                    {a.label || `Địa chỉ ${i + 1}`}
-                  </div>
-                  <div className="text-sm">
-                    {[a.houseNumber, a.street, a.ward, a.district, a.city]
-                      .filter(Boolean)
-                      .join(', ')}
-                    {a.phone && <div className="text-sm">SĐT: {a.phone}</div>}
-                  </div>
-                </div>
-                <div>
-                  <Button
-                    variant="ghost"
-                    onClick={() => handleDeleteAddress(i)}
-                  >
-                    Xóa
-                  </Button>
-                </div>
+              <div>
+                <label
+                  htmlFor="account-name"
+                  className="block text-xs font-semibold text-muted-foreground mb-1.5"
+                >
+                  Họ tên
+                </label>
+                <input
+                  id="account-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground"
+                />
               </div>
-            ))}
-          </div>
+              <div>
+                <label
+                  htmlFor="account-username"
+                  className="block text-xs font-semibold text-muted-foreground mb-1.5"
+                >
+                  Tên đăng nhập
+                </label>
+                <input
+                  id="account-username"
+                  placeholder="Username"
+                  value={username}
+                  disabled
+                  className="w-full rounded-xl border border-border bg-muted px-3.5 py-2 text-sm text-muted-foreground cursor-not-allowed"
+                />
+              </div>
+              <Button type="submit" className="rounded-xl h-10">
+                Lưu thông tin
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
 
-          <div className="p-3 border rounded space-y-2">
-            <input
-              placeholder="Nhãn (ví dụ: Nhà, Cơ quan)"
-              value={newAddr.label}
-              onChange={(e) =>
-                setNewAddr({ ...newAddr, label: e.target.value })
-              }
-              className="p-2 border rounded w-full"
-            />
-            <input
-              placeholder="Số điện thoại liên hệ"
-              value={newAddr.phone}
-              onChange={(e) =>
-                setNewAddr({ ...newAddr, phone: e.target.value })
-              }
-              className="p-2 border rounded w-full"
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input
-                placeholder="Số nhà"
-                value={newAddr.houseNumber}
-                onChange={(e) =>
-                  setNewAddr({ ...newAddr, houseNumber: e.target.value })
-                }
-                className="p-2 border rounded"
-              />
-              <input
-                placeholder="Đường"
-                value={newAddr.street}
-                onChange={(e) =>
-                  setNewAddr({ ...newAddr, street: e.target.value })
-                }
-                className="p-2 border rounded"
-              />
+        {/* Address Book */}
+        <Card className="rounded-2xl border-border shadow-xs">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-primary" />
+              Địa chỉ giao hàng
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div className="space-y-3">
+              {addresses.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Bạn chưa lưu địa chỉ giao hàng nào.
+                </p>
+              ) : (
+                addresses.map((a, i) => (
+                  <div
+                    key={i}
+                    className="p-4 rounded-xl border border-border bg-background flex justify-between items-start gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="font-semibold text-sm text-foreground">
+                        {a.label || `Địa chỉ ${i + 1}`}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        {[a.houseNumber, a.street, a.ward, a.district, a.city]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </div>
+                      {a.phone && (
+                        <div className="text-xs text-muted-foreground">
+                          SĐT: {a.phone}
+                        </div>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+                      onClick={() => handleDeleteAddress(i)}
+                    >
+                      <Trash2 className="h-4 w-4 mr-1" />
+                      Xóa
+                    </Button>
+                  </div>
+                ))
+              )}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input
-                placeholder="Phường / Xã"
-                value={newAddr.ward}
-                onChange={(e) =>
-                  setNewAddr({ ...newAddr, ward: e.target.value })
-                }
-                className="p-2 border rounded"
-              />
-              <input
-                placeholder="Quận / Huyện"
-                value={newAddr.district}
-                onChange={(e) =>
-                  setNewAddr({ ...newAddr, district: e.target.value })
-                }
-                className="p-2 border rounded"
-              />
-              <input
-                placeholder="Tỉnh / TP"
-                value={newAddr.city}
-                onChange={(e) =>
-                  setNewAddr({ ...newAddr, city: e.target.value })
-                }
-                className="p-2 border rounded"
-              />
-            </div>
-            <Button onClick={handleAddAddress}>Thêm địa chỉ</Button>
-          </div>
-        </section>
+
+            <form
+              onSubmit={handleAddAddress}
+              className="p-4 rounded-xl border border-border bg-muted/35 space-y-3"
+            >
+              <h3 className="text-sm font-semibold text-foreground">
+                Thêm địa chỉ mới
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  aria-label="Nhãn địa chỉ"
+                  placeholder="Nhãn (ví dụ: Nhà riêng, Cơ quan)"
+                  value={newAddr.label}
+                  onChange={(e) =>
+                    setNewAddr({ ...newAddr, label: e.target.value })
+                  }
+                  className="rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground"
+                />
+                <input
+                  aria-label="Số điện thoại liên hệ"
+                  placeholder="Số điện thoại liên hệ"
+                  value={newAddr.phone}
+                  onChange={(e) =>
+                    setNewAddr({ ...newAddr, phone: e.target.value })
+                  }
+                  className="rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  aria-label="Số nhà"
+                  placeholder="Số nhà"
+                  value={newAddr.houseNumber}
+                  onChange={(e) =>
+                    setNewAddr({ ...newAddr, houseNumber: e.target.value })
+                  }
+                  className="rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground"
+                />
+                <input
+                  aria-label="Đường"
+                  placeholder="Đường"
+                  value={newAddr.street}
+                  onChange={(e) =>
+                    setNewAddr({ ...newAddr, street: e.target.value })
+                  }
+                  className="rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input
+                  aria-label="Phường / Xã"
+                  placeholder="Phường / Xã"
+                  value={newAddr.ward}
+                  onChange={(e) =>
+                    setNewAddr({ ...newAddr, ward: e.target.value })
+                  }
+                  className="rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground"
+                />
+                <input
+                  aria-label="Quận / Huyện"
+                  placeholder="Quận / Huyện"
+                  value={newAddr.district}
+                  onChange={(e) =>
+                    setNewAddr({ ...newAddr, district: e.target.value })
+                  }
+                  className="rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground"
+                />
+                <input
+                  aria-label="Tỉnh / TP"
+                  placeholder="Tỉnh / TP"
+                  value={newAddr.city}
+                  onChange={(e) =>
+                    setNewAddr({ ...newAddr, city: e.target.value })
+                  }
+                  className="rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground"
+                />
+              </div>
+              <Button type="submit" className="rounded-xl">
+                <Plus className="h-4 w-4 mr-1.5" />
+                Thêm địa chỉ
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </SimpleLayout>
   );

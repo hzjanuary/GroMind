@@ -1,241 +1,216 @@
-// Enhanced Home Page Component
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+// src/components/Home.jsx
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import {
-  ArrowRight,
-  Clock,
-  Truck,
-  Shield,
-  Leaf,
-  Star,
-  TrendingUp,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  ArrowRight,
+  ChefHat,
+  Clock,
+  FlaskConical,
+  Leaf,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Tag,
+  Truck,
+  WifiOff,
+  X,
+} from 'lucide-react';
 
 import EnhancedHeader from './Header.jsx';
 import CategorySidebar from '../CategorySidebar.jsx';
 import ProductCard from './ProductCard.jsx';
 import Footer from '../Footer.jsx';
-import RecipeSuggestion from '../RecipeSuggestion.jsx';
 import RecipeDialog from '../RecipeDialog.jsx';
 import FloatingRecipeButton from '../FloatingRecipeButton.jsx';
+import { CategoryIcon, EditorialHeroArtwork } from './GroceryArtwork.jsx';
+import { apiClient } from '../lib/api.js';
+import { slugifyVietnamese } from '../lib/vietnamese.js';
+import {
+  attachCategoryCounts,
+  filterProducts,
+  getCategoryId,
+  getProductPricing,
+} from '../lib/catalog.js';
+import { useDemo } from '../hooks/useDemo.js';
 
-const BACKEND_URL = 'http://localhost:5000';
-
-// Hero Section Component
-function HeroSection() {
-  const [currentSlide, setCurrentSlide] = useState(0);
-
-  const slides = [
-    {
-      title: 'Rau củ tươi ngon mỗi ngày',
-      subtitle: 'Nông sản hữu cơ từ nông trại đến bàn ăn',
-      image: 'https://picsum.photos/seed/hero1/1200/400.jpg',
-      cta: 'Mua ngay',
-      discount: 'Giảm giá 20%',
-    },
-    {
-      title: 'Trái cây nhập khẩu chất lượng',
-      subtitle: 'Tươi mới, bảo đảm nguồn gốc',
-      image: 'https://picsum.photos/seed/hero2/1200/400.jpg',
-      cta: 'Khám phá',
-      discount: 'Miễn phí vận chuyển',
-    },
-    {
-      title: 'Thực phẩm sạch an toàn',
-      subtitle: 'Cam kết không thuốc trừ sâu',
-      image: 'https://picsum.photos/seed/hero3/1200/400.jpg',
-      cta: 'Xem thêm',
-      discount: 'Ưu đãi đặc biệt',
-    },
-  ];
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
-
+function EditorialHero({ onExploreCatalog, onOpenRecipe, productCount, categoryCount }) {
   return (
-    <div className="relative h-96 md:h-[500px] overflow-hidden bg-gradient-to-br from-primary/10 to-secondary/10">
-      {/* Slides */}
-      <div className="relative h-full">
-        {slides.map((slide, index) => (
-          <div
-            key={index}
-            className={`absolute inset-0 transition-opacity duration-1000 ${
-              index === currentSlide ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            <img
-              src={slide.image}
-              alt={slide.title}
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-black/30" />
-            <div className="absolute inset-0 flex items-center">
-              <div className="container mx-auto px-4">
-                <div className="max-w-2xl text-white">
-                  <div className="flex items-center gap-2 mb-4">
-                    <span className="bg-red-500 text-white text-sm font-bold px-3 py-1 rounded-full">
-                      {slide.discount}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      {[...Array(5)].map((_, i) => (
-                        <Star
-                          key={i}
-                          className="h-4 w-4 fill-yellow-400 text-yellow-400"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <h1 className="text-4xl md:text-5xl font-bold mb-4 leading-tight">
-                    {slide.title}
-                  </h1>
-                  <p className="text-lg md:text-xl mb-6 text-white/90">
-                    {slide.subtitle}
-                  </p>
-                  <Button
-                    size="lg"
-                    className="bg-white text-gray-900 hover:bg-gray-100 shadow-lg"
-                  >
-                    {slide.cta}
-                    <ArrowRight className="ml-2 h-5 w-5" />
-                  </Button>
-                </div>
+    <section className="relative overflow-hidden editorial-surface border-b border-border/80">
+      <div className="container mx-auto px-4 py-10 md:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Editorial Copy */}
+          <div className="lg:col-span-7 space-y-5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-secondary/90 px-3.5 py-1.5 text-xs font-semibold text-primary">
+              <Leaf className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Đi chợ trực tuyến · Trợ lý bếp Minder</span>
+            </div>
+
+            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-tight text-foreground leading-[1.12]">
+              Rau củ tươi ngon cho{' '}
+              <span className="text-primary">gian bếp Việt</span> mỗi ngày
+            </h1>
+
+            <p className="text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">
+              Chọn nhanh thực phẩm theo danh mục rõ ràng, tìm kiếm tiếng Việt không dấu
+              chính xác và gợi ý thực đơn phù hợp ngay với nguyên liệu có sẵn tại GroMind.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button
+                type="button"
+                size="lg"
+                onClick={onExploreCatalog}
+                className="h-12 rounded-full px-7 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm"
+              >
+                Khám phá cửa hàng
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                onClick={onOpenRecipe}
+                className="h-12 rounded-full px-6 border-[#D95D22]/40 bg-card hover:bg-[#FBECE2] dark:hover:bg-[#312117] text-[#9B3E14] dark:text-[#F6B085] font-semibold"
+              >
+                <ChefHat className="mr-2 h-4 w-4 text-[#D95D22]" />
+                Gợi ý món cùng Minder
+              </Button>
+            </div>
+
+            {/* Honest live catalog summary */}
+            <div className="flex flex-wrap items-center gap-6 pt-3 text-sm text-muted-foreground border-t border-border/70">
+              <div>
+                <span className="font-bold text-foreground text-base">
+                  {categoryCount > 0 ? `${categoryCount}` : '—'}
+                </span>{' '}
+                danh mục thực phẩm
+              </div>
+              <div className="h-4 w-px bg-border" aria-hidden="true" />
+              <div>
+                <span className="font-bold text-foreground text-base">
+                  {productCount > 0 ? `${productCount}` : '—'}
+                </span>{' '}
+                sản phẩm hiện có
               </div>
             </div>
           </div>
-        ))}
-      </div>
 
-      {/* Slide Indicators */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-        {slides.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => setCurrentSlide(index)}
-            className={`w-2 h-2 rounded-full transition-all ${
-              index === currentSlide ? 'bg-white w-8' : 'bg-white/50'
-            }`}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// Features Section Component
-function FeaturesSection() {
-  const features = [
-    {
-      icon: <Truck className="h-6 w-6" />,
-      title: 'Giao hàng nhanh',
-      description: 'Trong vòng 2 giờ tại nội thành',
-      color: 'bg-blue-500',
-    },
-    {
-      icon: <Leaf className="h-6 w-6" />,
-      title: 'Nông sản hữu cơ',
-      description: '100% sạch, không thuốc trừ sâu',
-      color: 'bg-green-500',
-    },
-    {
-      icon: <Shield className="h-6 w-6" />,
-      title: 'Bảo đảm chất lượng',
-      description: 'Hoàn tiền nếu không hài lòng',
-      color: 'bg-purple-500',
-    },
-    {
-      icon: <Clock className="h-6 w-6" />,
-      title: 'Đặt hàng 24/7',
-      description: 'Luôn sẵn sàng phục vụ',
-      color: 'bg-orange-500',
-    },
-  ];
-
-  return (
-    <section className="py-12 bg-white dark:bg-gray-900 transition-colors">
-      <div className="container mx-auto px-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {features.map((feature, index) => (
-            <div key={index} className="text-center group">
-              <div
-                className={`w-16 h-16 ${feature.color} text-white rounded-full flex items-center justify-center mx-auto mb-4 transition-transform group-hover:scale-110`}
-              >
-                {feature.icon}
-              </div>
-              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">
-                {feature.title}
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                {feature.description}
-              </p>
-            </div>
-          ))}
+          {/* Local Editorial SVG Artwork */}
+          <div className="lg:col-span-5">
+            <EditorialHeroArtwork />
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-// Category Showcase Component
-function CategoryShowcase({ categories, onSelectCategory, onViewAll }) {
-  const categoryIcons = {
-    'Rau củ': '🥬',
-    'Trái cây': '🍎',
-    'Thịt cá': '🥩',
-    'Đồ khô': '🌾',
-    Sữa: '🥛',
-    Bánh: '🍰',
-  };
+function StorePromises() {
+  const items = [
+    {
+      icon: Truck,
+      title: 'Danh sách mua sắm',
+      description: 'Chọn số lượng và xem tạm tính ngay trong giỏ hàng.',
+    },
+    {
+      icon: Leaf,
+      title: 'Danh mục dễ tìm',
+      description: 'Danh mục rau củ, trái cây và đồ khô sắp xếp rõ ràng, dễ chọn mua.',
+    },
+    {
+      icon: ChefHat,
+      title: 'Trợ lý công thức Minder',
+      description: 'Gợi ý món ngon dựa trên đúng nguyên liệu đang bán tại cửa hàng.',
+    },
+    {
+      icon: ShieldCheck,
+      title: 'Đặt hàng minh bạch',
+      description: 'Giá hiển thị rõ ràng theo từng đơn vị, theo dõi trạng thái đơn trực tiếp.',
+    },
+  ];
 
   return (
-    <section className="py-12 bg-gray-50 dark:bg-gray-950 transition-colors">
+    <section aria-label="Tính năng cửa hàng" className="py-10 border-b border-border/70">
       <div className="container mx-auto px-4">
-        <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-8 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="flex items-start gap-3.5 rounded-2xl border border-border/80 bg-card p-4 shadow-2xs"
+              >
+                <div className="h-10 w-10 rounded-xl bg-secondary text-primary flex items-center justify-center shrink-0">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="font-semibold text-sm text-foreground mb-1">
+                    {item.title}
+                  </h2>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CategoryShowcase({ categories, onSelectCategory, onViewAll }) {
+  if (categories.length === 0) return null;
+
+  return (
+    <section id="danh-muc" className="py-12">
+      <div className="container mx-auto px-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-6 gap-3">
           <div>
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#D95D22] mb-1">
+              Phân loại rõ ràng
+            </p>
+            <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-foreground">
               Danh mục sản phẩm
             </h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              Khám phá các loại nông sản tươi ngon
-            </p>
           </div>
           <Button
+            type="button"
             variant="outline"
-            className="w-full md:w-auto"
             onClick={onViewAll}
+            className="rounded-full"
           >
             Xem tất cả danh mục
-            <ArrowRight className="ml-2 h-4 w-4" />
+            <ArrowRight className="ml-1.5 h-4 w-4" />
           </Button>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {categories.slice(0, 6).map((category) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          {categories.slice(0, 10).map((category) => (
             <button
               key={category._id}
+              type="button"
               onClick={() => onSelectCategory(category._id)}
-              className="bg-white dark:bg-gray-800 rounded-xl p-6 text-center shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 border border-gray-100 dark:border-gray-700"
+              className="group flex flex-col items-start rounded-2xl border border-border bg-card p-4 text-left shadow-2xs transition-all duration-200 hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
             >
-              <div className="text-4xl mb-3">
-                {categoryIcons[category.name] || '📦'}
+              <div className="h-11 w-11 rounded-xl bg-secondary text-primary flex items-center justify-center mb-3 transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                <CategoryIcon name={category.name} className="h-5 w-5" />
               </div>
-              <h3 className="font-semibold text-gray-900 dark:text-white text-sm">
+              <h3 className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors line-clamp-1">
                 {category.name}
               </h3>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {category.productCount || 0} sản phẩm
               </p>
             </button>
@@ -246,42 +221,58 @@ function CategoryShowcase({ categories, onSelectCategory, onViewAll }) {
   );
 }
 
-// Enhanced Product Section Component
 function ProductSection({
   title,
-  products,
+  eyebrow,
   subtitle,
+  products,
+  categoryMap,
   showViewAll = true,
   onViewAll,
+  accentBadge = false,
 }) {
+  if (!products || products.length === 0) return null;
+
   return (
-    <section className="py-12 bg-white dark:bg-gray-900 transition-colors">
+    <section className="py-10 border-t border-border/60">
       <div className="container mx-auto px-4">
-        <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-8 gap-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-6 gap-3">
           <div>
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+            {eyebrow && (
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#D95D22] mb-1">
+                {eyebrow}
+              </p>
+            )}
+            <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-foreground flex items-center gap-2">
               {title}
-              {title.includes('Khuyến mãi') && (
-                <Sparkles className="h-6 w-6 text-yellow-500" />
+              {accentBadge && (
+                <Sparkles className="h-5 w-5 text-[#D95D22]" aria-hidden="true" />
               )}
             </h2>
-            <p className="text-gray-600 dark:text-gray-400">{subtitle}</p>
+            {subtitle && (
+              <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
+            )}
           </div>
-          {showViewAll && (
+          {showViewAll && onViewAll && (
             <Button
+              type="button"
               variant="outline"
-              className="w-full md:w-auto"
               onClick={onViewAll}
+              className="rounded-full"
             >
               Xem tất cả
-              <ArrowRight className="ml-2 h-4 w-4" />
+              <ArrowRight className="ml-1.5 h-4 w-4" />
             </Button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
           {products.map((product) => (
-            <ProductCard key={product._id} product={product} />
+            <ProductCard
+              key={product._id}
+              product={product}
+              categoryName={categoryMap.get(getCategoryId(product.category)) || ''}
+            />
           ))}
         </div>
       </div>
@@ -291,300 +282,602 @@ function ProductSection({
 
 function CategoriesListDialog({ isOpen, onClose, categories }) {
   const navigate = useNavigate();
-  // Helper to slugify text
-  const slugify = (text) => {
-    return text
-      .toString()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/[^\w\-]+/g, '')
-      .replace(/\-\-+/g, '-')
-      .replace(/^-+/, '')
-      .replace(/-+$/, '');
-  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl flex flex-col p-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
+      <DialogContent className="max-w-2xl bg-card border-border p-6">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-gray-900 dark:text-white">
+          <DialogTitle className="font-editorial text-2xl font-bold text-foreground">
             Tất cả danh mục
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-4">
-          {categories.map((cat) => (
-            <button
-              key={cat._id}
-              onClick={() => {
-                const slug = slugify(cat.name);
-                navigate(`/danh-muc/${slug}`);
-                onClose();
-              }}
-              className="flex flex-col items-center p-4 rounded-xl bg-gray-50 dark:bg-gray-800 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group text-center"
-            >
-              <span className="text-3xl mb-2 group-hover:scale-110 transition-transform">
-                {cat.icon}
-              </span>
-              <span className="font-semibold text-gray-900 dark:text-white group-hover:text-primary">
-                {cat.name}
-              </span>
-            </button>
-          ))}
-        </div>
+        {categories.length === 0 ? (
+          <p className="text-sm text-muted-foreground py-6 text-center">
+            Chưa có danh mục nào.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-2 max-h-[60vh] overflow-y-auto pr-1">
+            {categories.map((cat) => (
+              <button
+                key={cat._id}
+                type="button"
+                onClick={() => {
+                  navigate(`/danh-muc/${slugifyVietnamese(cat.name)}`);
+                  onClose();
+                }}
+                className="flex flex-col items-center p-4 rounded-xl border border-border bg-background hover:bg-secondary/70 hover:border-primary/40 transition-colors group text-center cursor-pointer"
+              >
+                <div className="h-10 w-10 rounded-xl bg-secondary text-primary flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                  <CategoryIcon name={cat.name} className="h-5 w-5" />
+                </div>
+                <span className="font-semibold text-sm text-foreground group-hover:text-primary">
+                  {cat.name}
+                </span>
+                <span className="text-xs text-muted-foreground mt-0.5">
+                  {cat.productCount || 0} sản phẩm
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function CategoryProductsDialog({ isOpen, onClose, category, products }) {
-  if (!category) return null;
-
+function CatalogSkeleton() {
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl h-[80vh] flex flex-col p-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            {category.name}
-            <span className="text-sm font-normal text-gray-500 dark:text-gray-400 ml-2">
-              ({products.length} sản phẩm)
-            </span>
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="flex-1 overflow-y-auto mt-4 pr-2">
-          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-6 pb-4">
-            {products.map((product) => (
-              <ProductCard key={product._id} product={product} />
-            ))}
-          </div>
+    <section className="py-12" aria-busy="true" aria-label="Đang tải danh mục sản phẩm">
+      <div className="container mx-auto px-4 space-y-10">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          {[1, 2, 3, 4, 5].map((idx) => (
+            <div
+              key={idx}
+              className="h-28 rounded-2xl bg-muted animate-pulse border border-border/50"
+            />
+          ))}
         </div>
-      </DialogContent>
-    </Dialog>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((idx) => (
+            <div
+              key={idx}
+              className="h-80 rounded-2xl bg-muted animate-pulse border border-border/50"
+            />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
 export default function Home() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { isDemoMode, enableDemoMode, demoProducts, demoCategories } = useDemo();
+
   const [allProducts, setAllProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
+
   const [selectedCategory, setSelectedCategory] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
+  const [onlyDiscounted, setOnlyDiscounted] = useState(false);
+  const [sortBy, setSortBy] = useState('default');
   const [showRecipeDialog, setShowRecipeDialog] = useState(false);
   const [showCategoriesDialog, setShowCategoriesDialog] = useState(false);
+  const requestIdRef = useRef(0);
 
-  // Helper to slugify text
-  const slugify = (text) => {
-    return text
-      .toString()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/[^\w\-]+/g, '')
-      .replace(/\-\-+/g, '-')
-      .replace(/^-+/, '')
-      .replace(/-+$/, '');
-  };
+  // Sync URL query param (?q=... and ?recipe=1)
+  useEffect(() => {
+    const urlQuery = searchParams.get('q') || '';
+    setSearchQuery(urlQuery);
+    if (searchParams.get('recipe') === '1') {
+      setShowRecipeDialog(true);
+    }
+  }, [searchParams]);
+
+  const loadCatalog = useCallback(async () => {
+    const currentRequestId = ++requestIdRef.current;
+
+    if (isDemoMode) {
+      setFetchError(null);
+      setAllProducts(demoProducts);
+      setCategories(attachCategoryCounts(demoCategories, demoProducts));
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setFetchError(null);
+    try {
+      const [productsRes, categoriesRes] = await Promise.all([
+        apiClient.get('/products'),
+        apiClient.get('/categories'),
+      ]);
+
+      if (currentRequestId !== requestIdRef.current) return;
+
+      const products = Array.isArray(productsRes.data) ? productsRes.data : [];
+      const rawCategories = Array.isArray(categoriesRes.data)
+        ? categoriesRes.data
+        : [];
+
+      setAllProducts(products);
+      setCategories(attachCategoryCounts(rawCategories, products));
+    } catch (err) {
+      if (currentRequestId !== requestIdRef.current) return;
+      console.error('Lỗi khi tải dữ liệu cửa hàng:', err);
+      setFetchError(
+        'Không thể kết nối tới máy chủ cửa hàng. Vui lòng kiểm tra kết nối backend hoặc thử tải lại.',
+      );
+      setAllProducts([]);
+      setCategories([]);
+    } finally {
+      if (currentRequestId === requestIdRef.current) {
+        setLoading(false);
+      }
+    }
+  }, [isDemoMode, demoProducts, demoCategories]);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [productsRes, categoriesRes] = await Promise.all([
-          axios.get(`${BACKEND_URL}/api/products`),
-          axios.get(`${BACKEND_URL}/api/categories`),
-        ]);
+    loadCatalog();
+  }, [loadCatalog]);
 
-        const products = productsRes.data;
-        setAllProducts(products);
-
-        // Calculate product counts manually since backend might not provide it
-        const categoriesWithCounts = categoriesRes.data.map((cat) => ({
-          ...cat,
-          productCount: products.filter((p) => p.category === cat._id).length,
-        }));
-        setCategories(categoriesWithCounts);
-      } catch (err) {
-        console.error('Lỗi khi tải dữ liệu:', err);
-      }
-    };
-    fetchData();
-
+  useEffect(() => {
     const handleOpenRecipeDialog = () => setShowRecipeDialog(true);
     window.addEventListener('openRecipeDialog', handleOpenRecipeDialog);
     return () =>
       window.removeEventListener('openRecipeDialog', handleOpenRecipeDialog);
   }, []);
 
-  // Featured products
-  const featuredProducts = allProducts
-    .filter((p) => p.isFeatured)
-    .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
-    .slice(0, 8);
+  const categoryMap = useMemo(() => {
+    const map = new Map();
+    categories.forEach((cat) => map.set(String(cat._id), cat.name));
+    return map;
+  }, [categories]);
 
-  // New arrivals
-  const newArrivals = allProducts
-    .filter((p) => p.isNew)
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    .slice(0, 8);
+  // Featured products with real flags from backend
+  const featuredProducts = useMemo(
+    () =>
+      allProducts
+        .filter((p) => p.isFeatured)
+        .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'vi'))
+        .slice(0, 8),
+    [allProducts],
+  );
 
-  // Best sellers
-  const bestSellers = allProducts
-    .filter((p) => p.isBestSeller)
-    .sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0))
-    .slice(0, 8);
+  const hasActiveDiscounted = useMemo(
+    () => allProducts.some((p) => getProductPricing(p).hasDiscount),
+    [allProducts],
+  );
+
+  const isFiltering = Boolean(
+    searchQuery.trim() || selectedCategory || onlyDiscounted || sortBy !== 'default',
+  );
+
+  const filteredProducts = useMemo(
+    () =>
+      filterProducts(allProducts, {
+        categoryId: selectedCategory,
+        query: searchQuery,
+        onlyDiscounted,
+        sortBy,
+        categoryMap,
+      }),
+    [allProducts, selectedCategory, searchQuery, onlyDiscounted, sortBy, categoryMap],
+  );
 
   const handleSearch = (query) => {
-    setSearchQuery(query);
+    const next = String(query || '');
+    setSearchQuery(next);
+    const nextParams = new URLSearchParams(searchParams);
+    if (next.trim()) {
+      nextParams.set('q', next.trim());
+    } else {
+      nextParams.delete('q');
+    }
+    setSearchParams(nextParams, { replace: true });
   };
 
-  const handleCategorySelect = (categoryId) => {
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory(null);
+    setOnlyDiscounted(false);
+    setSortBy('default');
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('q');
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const scrollToCatalog = () => {
+    const el = document.getElementById('bo-loc-cua-hang') || document.getElementById('danh-muc');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleSelectCategory = (categoryId) => {
     setSelectedCategory(categoryId);
-    // Scroll to products section
-    window.scrollTo({ top: 800, behavior: 'smooth' });
+    const el = document.getElementById('bo-loc-cua-hang');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
-  // If searching or filtering, show filtered view
-  if (searchQuery || selectedCategory) {
-    const filteredProducts = selectedCategory
-      ? allProducts.filter((product) => product.category === selectedCategory)
-      : allProducts;
+  const selectedCategoryName = selectedCategory
+    ? categoryMap.get(String(selectedCategory)) || 'Danh mục'
+    : null;
 
-    const displayedProducts = searchQuery
-      ? filteredProducts.filter((product) =>
-          product.name.toLowerCase().includes(searchQuery.toLowerCase()),
-        )
-      : filteredProducts;
+  // Products not mapped to any known category (fallback safety)
+  const categorizedProductCount = useMemo(
+    () =>
+      categories.reduce((acc, cat) => acc + (cat.productCount || 0), 0),
+    [categories],
+  );
 
-    return (
-      <div>
-        <EnhancedHeader onSearch={handleSearch} allProducts={allProducts} />
-
-        <div className="container mx-auto mt-8 grid grid-cols-1 lg:grid-cols-4 gap-8 px-4">
-          <aside className="lg:col-span-1">
-            <CategorySidebar
-              selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
-            />
-          </aside>
-
-          <main className="lg:col-span-3">
-            <div className="mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">
-                {searchQuery
-                  ? `Kết quả tìm kiếm: "${searchQuery}"`
-                  : 'Sản phẩm'}
-              </h2>
-              {searchQuery && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedCategory(null);
-                  }}
-                  className="mt-2"
-                >
-                  Xóa bộ lọc
-                </Button>
-              )}
-            </div>
-
-            {displayedProducts.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-gray-500 text-lg">
-                  Không tìm thấy sản phẩm nào phù hợp
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                {displayedProducts.map((product) => (
-                  <ProductCard key={product._id} product={product} />
-                ))}
-              </div>
-            )}
-          </main>
-        </div>
-
-        <Footer />
-        <FloatingRecipeButton />
-      </div>
-    );
-  }
-
-  // Normal home view
   return (
-    <div>
-      <EnhancedHeader onSearch={handleSearch} allProducts={allProducts} />
-
-      {/* Hero Section */}
-      <HeroSection />
-
-      {/* Features Section */}
-      <FeaturesSection />
-
-      {/* Featured Products */}
-      {featuredProducts.length > 0 && (
-        <ProductSection
-          title="Sản phẩm khuyến mãi"
-          subtitle="Ưu đãi đặc biệt chỉ có tại GroMind"
-          products={featuredProducts}
-          showViewAll={false}
-        />
-      )}
-
-      {/* Categories */}
-
-      <CategoryShowcase
-        categories={categories}
-        onSelectCategory={handleCategorySelect}
-        onViewAll={() => setShowCategoriesDialog(true)}
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <EnhancedHeader
+        onSearch={handleSearch}
+        initialQuery={searchQuery}
+        allProducts={allProducts}
+        onOpenCategories={() => setShowCategoriesDialog(true)}
       />
 
-      {/* Per Category Sections */}
-      {categories.map((category) => {
-        const allCategoryProducts = allProducts.filter(
-          (p) => p.category === category._id,
-        );
-        const categoryProducts = allCategoryProducts.slice(0, 4);
+      <main className="flex-1">
+        {/* Show editorial hero on landing view */}
+        {!isFiltering && (
+          <>
+            <EditorialHero
+              onExploreCatalog={scrollToCatalog}
+              onOpenRecipe={() => setShowRecipeDialog(true)}
+              productCount={allProducts.length}
+              categoryCount={categories.length}
+            />
+            <StorePromises />
+          </>
+        )}
 
-        if (categoryProducts.length === 0) return null;
+        {/* Loading State */}
+        {loading && <CatalogSkeleton />}
 
-        return (
-          <ProductSection
-            key={category._id}
-            title={category.name}
-            subtitle={`Khám phá các sản phẩm ${category.name}`}
-            products={categoryProducts}
-            showViewAll={true}
-            onViewAll={() => navigate(`/danh-muc/${slugify(category.name)}`)}
-          />
-        );
-      })}
+        {/* Error State (explicit opt-in for synthetic demo, never automatic) */}
+        {!loading && fetchError && (
+          <section className="py-12">
+            <div className="container mx-auto px-4 max-w-2xl">
+              <div
+                role="alert"
+                className="rounded-3xl border border-border bg-card p-8 text-center shadow-sm space-y-4"
+              >
+                <div className="mx-auto h-14 w-14 rounded-2xl bg-[#FBECE2] dark:bg-[#312117] text-[#D95D22] flex items-center justify-center">
+                  <WifiOff className="h-7 w-7" aria-hidden="true" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="text-xl font-bold text-foreground">
+                    Chưa thể tải danh sách sản phẩm
+                  </h2>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {fetchError}
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                  <Button type="button" onClick={loadCatalog}>
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Thử tải lại dữ liệu thật
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={enableDemoMode}
+                    className="border-[#D95D22]/40 text-[#9B3E14] dark:text-[#F6B085]"
+                  >
+                    <FlaskConical className="mr-2 h-4 w-4 text-[#D95D22]" />
+                    Xem thử dữ liệu mẫu cục bộ
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
 
-      {/* New Arrivals */}
-      {newArrivals.length > 0 && (
-        <ProductSection
-          title="Sản phẩm mới"
-          subtitle="Nông sản tươi mới về hôm nay"
-          products={newArrivals}
-          showViewAll={false}
-        />
-      )}
+        {/* Empty Catalog State */}
+        {!loading && !fetchError && allProducts.length === 0 && (
+          <section className="py-14">
+            <div className="container mx-auto px-4 max-w-xl text-center space-y-4">
+              <div className="mx-auto h-14 w-14 rounded-2xl bg-secondary text-primary flex items-center justify-center">
+                <Clock className="h-7 w-7" aria-hidden="true" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">
+                Cửa hàng đang cập nhật sản phẩm
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Hiện chưa có sản phẩm nào được đăng bán. Bạn có thể tải lại sau hoặc
+                xem thử giao diện với dữ liệu mẫu cục bộ.
+              </p>
+              <div className="flex flex-wrap justify-center gap-3 pt-2">
+                <Button type="button" variant="outline" onClick={loadCatalog}>
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Tải lại
+                </Button>
+                {!isDemoMode && (
+                  <Button type="button" variant="secondary" onClick={enableDemoMode}>
+                    <FlaskConical className="mr-2 h-4 w-4" />
+                    Xem thử dữ liệu mẫu
+                  </Button>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
 
-      {/* Best Sellers */}
-      {bestSellers.length > 0 && (
-        <ProductSection
-          title="Sản phẩm bán chạy"
-          subtitle="Được khách hàng tin tưởng lựa chọn"
-          products={bestSellers}
-          showViewAll={false}
-        />
-      )}
+        {/* Active Storefront Content */}
+        {!loading && !fetchError && allProducts.length > 0 && (
+          <>
+            {/* Unified Filter & Quick Search Toolbar */}
+            <section
+              id="bo-loc-cua-hang"
+              aria-label="Bộ lọc và tìm kiếm sản phẩm"
+              className="pt-8 pb-4"
+            >
+              <div className="container mx-auto px-4">
+                <div className="rounded-2xl border border-border bg-card p-4 shadow-2xs space-y-3.5">
+                  <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                    <div className="relative flex-1 max-w-md">
+                      <Search
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <Input
+                        type="search"
+                        aria-label="Lọc nhanh sản phẩm theo tên"
+                        value={searchQuery}
+                        onChange={(e) => handleSearch(e.target.value)}
+                        placeholder="Lọc nhanh (ví dụ: dau phu, duong, ca chua...)"
+                        className="pl-9 pr-9 rounded-xl bg-background"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => handleSearch('')}
+                          aria-label="Xóa từ khóa lọc"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
 
-      {/* Recipe Dialog */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {hasActiveDiscounted && (
+                        <button
+                          type="button"
+                          aria-pressed={onlyDiscounted}
+                          onClick={() => setOnlyDiscounted((prev) => !prev)}
+                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                            onlyDiscounted
+                              ? 'border-[#D95D22] bg-[#D95D22] text-white'
+                              : 'border-border bg-background text-foreground hover:bg-secondary'
+                          }`}
+                        >
+                          <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+                          Đang khuyến mãi
+                        </button>
+                      )}
+
+                      <div className="inline-flex items-center gap-1.5">
+                        <SlidersHorizontal
+                          className="h-4 w-4 text-muted-foreground hidden sm:block"
+                          aria-hidden="true"
+                        />
+                        <label htmlFor="home-sort-select" className="sr-only">
+                          Sắp xếp sản phẩm
+                        </label>
+                        <select
+                          id="home-sort-select"
+                          value={sortBy}
+                          onChange={(e) => setSortBy(e.target.value)}
+                          className="h-9 rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <option value="default">Sắp xếp: Mặc định</option>
+                          <option value="name-asc">Tên A → Z</option>
+                          <option value="price-asc">Giá thấp → cao</option>
+                          <option value="price-desc">Giá cao → thấp</option>
+                        </select>
+                      </div>
+
+                      {isFiltering && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleResetFilters}
+                          className="text-xs text-muted-foreground hover:text-foreground"
+                        >
+                          <X className="h-3.5 w-3.5 mr-1" />
+                          Đặt lại
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Quick Category Filter Pills */}
+                  {categories.length > 0 && (
+                    <div
+                      role="group"
+                      aria-label="Lọc nhanh theo danh mục"
+                      className="flex flex-wrap gap-2 pt-1"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={selectedCategory === null}
+                        onClick={() => setSelectedCategory(null)}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                          selectedCategory === null
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-secondary text-secondary-foreground hover:bg-primary/15'
+                        }`}
+                      >
+                        Tất cả ({allProducts.length})
+                      </button>
+                      {categories.map((cat) => {
+                        const active = String(selectedCategory) === String(cat._id);
+                        return (
+                          <button
+                            key={cat._id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                              setSelectedCategory(active ? null : cat._id)
+                            }
+                            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-primary text-primary-foreground'
+                                : 'bg-secondary text-secondary-foreground hover:bg-primary/15'
+                            }`}
+                          >
+                            {cat.name} ({cat.productCount || 0})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* Filtered / Search Results View */}
+            {isFiltering ? (
+              <section className="py-6">
+                <div className="container mx-auto px-4 grid grid-cols-1 lg:grid-cols-4 gap-6">
+                  <aside className="lg:col-span-1">
+                    <CategorySidebar
+                      categories={categories}
+                      selectedCategory={selectedCategory}
+                      onSelectCategory={setSelectedCategory}
+                    />
+                  </aside>
+
+                  <div className="lg:col-span-3 space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="font-editorial text-2xl font-bold text-foreground">
+                          {searchQuery.trim()
+                            ? `Kết quả cho “${searchQuery.trim()}”`
+                            : selectedCategoryName || 'Sản phẩm đã lọc'}
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                          Tìm thấy {filteredProducts.length} sản phẩm phù hợp
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleResetFilters}
+                        className="rounded-full"
+                      >
+                        Xóa tất cả bộ lọc
+                      </Button>
+                    </div>
+
+                    {filteredProducts.length === 0 ? (
+                      <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
+                        <p className="text-base font-semibold text-foreground">
+                          Không tìm thấy sản phẩm nào phù hợp
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Hãy thử từ khóa ngắn hơn (có dấu hoặc không dấu đều được)
+                          hoặc chọn danh mục khác.
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleResetFilters}
+                        >
+                          Xem toàn bộ sản phẩm
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                        {filteredProducts.map((product) => (
+                          <ProductCard
+                            key={product._id}
+                            product={product}
+                            categoryName={
+                              categoryMap.get(getCategoryId(product.category)) || ''
+                            }
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            ) : (
+              <>
+                {/* Featured Promotions */}
+                {featuredProducts.length > 0 && (
+                  <ProductSection
+                    eyebrow="Ưu đãi tại cửa hàng"
+                    title="Sản phẩm khuyến mãi"
+                    subtitle="Các mặt hàng đang được cửa hàng lựa chọn nổi bật hôm nay"
+                    products={featuredProducts}
+                    categoryMap={categoryMap}
+                    showViewAll={false}
+                    accentBadge
+                  />
+                )}
+
+                {/* Organized Categories */}
+                <CategoryShowcase
+                  categories={categories}
+                  onSelectCategory={handleSelectCategory}
+                  onViewAll={() => setShowCategoriesDialog(true)}
+                />
+
+                {/* Per-Category Curated Grids */}
+                {categories.map((category) => {
+                  const categoryProducts = allProducts
+                    .filter((p) => getCategoryId(p.category) === String(category._id))
+                    .slice(0, 4);
+
+                  if (categoryProducts.length === 0) return null;
+
+                  return (
+                    <ProductSection
+                      key={category._id}
+                      eyebrow="Tuyển chọn theo nhóm"
+                      title={category.name}
+                      subtitle={`Khám phá ${category.productCount} sản phẩm thuộc nhóm ${category.name}`}
+                      products={categoryProducts}
+                      categoryMap={categoryMap}
+                      showViewAll={true}
+                      onViewAll={() =>
+                        navigate(`/danh-muc/${slugifyVietnamese(category.name)}`)
+                      }
+                    />
+                  );
+                })}
+
+                {/* Fallback section if products exist without matching categories */}
+                {categorizedProductCount === 0 && (
+                  <ProductSection
+                    eyebrow="Danh sách sản phẩm"
+                    title="Tất cả sản phẩm"
+                    subtitle="Các sản phẩm hiện có tại GroMind"
+                    products={allProducts}
+                    categoryMap={categoryMap}
+                    showViewAll={false}
+                  />
+                )}
+              </>
+            )}
+          </>
+        )}
+      </main>
+
       <RecipeDialog
         isOpen={showRecipeDialog}
         onClose={() => setShowRecipeDialog(false)}

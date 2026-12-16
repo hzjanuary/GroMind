@@ -1,42 +1,53 @@
-import React, { useState } from 'react';
+// src/AuthRequired.jsx
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import LoginDialog from './LoginDialog';
 import SimpleLayout from './layouts/SimpleLayout';
-import { Lock } from 'lucide-react';
+import { useAuth } from './hooks/useAuth.js';
+import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
 
 export default function AuthRequired() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [showLoginDialog, setShowLoginDialog] = useState(true);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/checkout', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   return (
     <SimpleLayout>
-      <div className="container mx-auto p-4">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold">Yêu cầu đăng nhập</h1>
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-bold text-foreground">
+            Yêu cầu đăng nhập
+          </h1>
           <Button variant="outline" onClick={() => navigate('/')}>
-            ← Quay về trang chủ
+            <ArrowLeft className="h-4 w-4 mr-1.5" />
+            Quay về trang chủ
           </Button>
         </div>
 
         <div className="max-w-md mx-auto">
-          <Card>
-            <CardHeader>
-              <div className="flex justify-center mb-4">
-                <Lock className="h-12 w-12 text-primary" />
+          <Card className="border-border shadow-sm">
+            <CardHeader className="text-center pb-3">
+              <div className="mx-auto mb-3 h-12 w-12 rounded-2xl bg-secondary text-primary flex items-center justify-center">
+                <Lock className="h-6 w-6" />
               </div>
-              <CardTitle className="text-center">
-                Cần đăng nhập để tiếp tục
+              <CardTitle className="text-xl">
+                Đăng nhập để hoàn tất đơn hàng
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-center text-muted-foreground">
-                Để hoàn tất quá trình đặt hàng, vui lòng đăng nhập hoặc tạo tài
-                khoản mới.
+              <p className="text-center text-sm text-muted-foreground leading-relaxed">
+                Để xác nhận giao hàng và theo dõi tiến độ đơn, vui lòng đăng nhập hoặc tạo tài khoản GroMind.
               </p>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <Button
                   className="w-full"
                   onClick={() => setShowLoginDialog(true)}
@@ -49,19 +60,20 @@ export default function AuthRequired() {
                   className="w-full"
                   onClick={() => navigate('/')}
                 >
-                  Quay lại giỏ hàng
+                  Tiếp tục mua sắm
                 </Button>
               </div>
 
-              <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
-                <p className="text-sm text-blue-900 dark:text-blue-100">
-                  <strong>Tại sao cần đăng nhập?</strong>
+              <div className="mt-4 p-4 bg-secondary/70 border border-border rounded-xl space-y-2">
+                <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  Lợi ích khi đăng nhập
                 </p>
-                <ul className="text-sm text-blue-800 dark:text-blue-200 mt-2 space-y-1 list-disc list-inside">
-                  <li>Bảo mật thông tin cá nhân của bạn</li>
-                  <li>Theo dõi lịch sử đơn hàng</li>
-                  <li>Lưu địa chỉ giao hàng yêu thích</li>
-                  <li>Nhận thông báo về đơn hàng của bạn</li>
+                <ul className="text-xs text-muted-foreground space-y-1.5 list-disc list-inside">
+                  <li>Bảo vệ thông tin giao hàng của bạn</li>
+                  <li>Theo dõi lịch sử và trạng thái đơn hàng</li>
+                  <li>Lưu sẵn địa chỉ nhận hàng quen thuộc</li>
+                  <li>Đồng bộ danh sách sản phẩm yêu thích</li>
                 </ul>
               </div>
             </CardContent>
@@ -69,7 +81,6 @@ export default function AuthRequired() {
         </div>
       </div>
 
-      {/* Login Dialog */}
       <LoginDialog
         isOpen={showLoginDialog}
         onClose={() => setShowLoginDialog(false)}

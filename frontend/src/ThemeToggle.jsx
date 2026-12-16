@@ -1,33 +1,33 @@
+// src/ThemeToggle.jsx
 import React from 'react';
-import { useTheme } from './ThemeContext';
-import { Button } from "@/components/ui/button";
-import { Moon, Sun } from "lucide-react";
+import { useTheme } from './hooks/useTheme.js';
+import { Button } from '@/components/ui/button';
+import { Moon, Sun } from 'lucide-react';
 
-function ThemeToggle() {
-  const { theme, toggleTheme, isDark } = useTheme();
+function ThemeToggle({ className = '' }) {
+  const { toggleTheme, isDark } = useTheme();
 
   return (
-    <Button 
-      variant="ghost" 
+    <Button
+      type="button"
+      variant="ghost"
       size="icon"
       onClick={toggleTheme}
-      className="relative overflow-hidden hover:bg-primary/80 transition-all duration-300"
-      aria-label="Toggle theme"
+      className={`relative overflow-hidden transition-all duration-300 ${className}`}
+      aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+      title={isDark ? 'Giao diện sáng' : 'Giao diện tối'}
     >
-      {/* Sun Icon (Light Mode) */}
-      <Sun 
-        className={`h-5 w-5 absolute transition-all duration-500 ${
-          isDark 
-            ? 'rotate-90 scale-0 opacity-0' 
+      <Sun
+        className={`h-4 w-4 absolute transition-all duration-300 ${
+          isDark
+            ? 'rotate-90 scale-0 opacity-0'
             : 'rotate-0 scale-100 opacity-100'
         }`}
       />
-      
-      {/* Moon Icon (Dark Mode) */}
-      <Moon 
-        className={`h-5 w-5 absolute transition-all duration-500 ${
-          isDark 
-            ? 'rotate-0 scale-100 opacity-100' 
+      <Moon
+        className={`h-4 w-4 absolute transition-all duration-300 ${
+          isDark
+            ? 'rotate-0 scale-100 opacity-100'
             : '-rotate-90 scale-0 opacity-0'
         }`}
       />

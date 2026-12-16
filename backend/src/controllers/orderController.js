@@ -1,5 +1,7 @@
 const Order = require('../models/orderModel');
 const jwt = require('jsonwebtoken');
+const Product = require('../models/productModel');
+const { normalizeOrderItems, quoteOrder } = require('../services/orderPricing');
 
 const JWT_SECRET =
   process.env.JWT_SECRET || 'your-secret-key-change-in-production';
@@ -7,13 +9,14 @@ const JWT_SECRET =
 // Create new order (requires authentication)
 const createOrder = async (req, res) => {
   try {
-    const { items, customerName, phone, address, paymentMethod, totalAmount } =
+    const { items: requestedItems, customerName, phone, address, paymentMethod, totalAmount: expectedTotal } =
       req.body;
 
-    if (!items || !Array.isArray(items) || items.length === 0) {
+    const quantities = normalizeOrderItems(requestedItems);
+    if (!quantities) {
       return res
         .status(400)
-        .json({ error: 'items is required and must be a non-empty array' });
+        .json({ error: 'Giỏ hàng không hợp lệ. Vui lòng kiểm tra mặt hàng và số lượng.' });
     }
     if (!customerName || !phone) {
       return res
@@ -40,13 +43,22 @@ const createOrder = async (req, res) => {
       });
     }
 
+    const products = await Product.find({ _id: { $in: [...quantities.keys()] } }).lean();
+    const quote = quoteOrder(quantities, products);
+    if (!quote) {
+      return res.status(409).json({ error: 'Có mặt hàng không còn khả dụng. Vui lòng kiểm tra lại giỏ.' });
+    }
+    if (expectedTotal !== quote.totalAmount) {
+      return res.status(409).json({ error: 'Giá đã thay đổi. Xóa các món khỏi giỏ rồi thêm lại từ danh mục để lấy giá mới.' });
+    }
+
     const orderData = {
-      items,
+      items: quote.items,
       customerName,
       phone,
       address,
       paymentMethod,
-      totalAmount,
+      totalAmount: quote.totalAmount,
       user: userId,
     };
 
@@ -65,7 +77,7 @@ const createOrder = async (req, res) => {
     const order = new Order(orderData);
     await order.save();
 
-    res.status(201).json({ success: true, orderId: order._id });
+    res.status(201).json({ success: true, orderId: order._id, totalAmount: quote.totalAmount });
   } catch (error) {
     console.error('Error creating order:', error);
     res.status(500).json({ error: 'Lỗi server khi tạo đơn hàng' });

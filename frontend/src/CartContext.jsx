@@ -1,60 +1,56 @@
 // src/CartContext.jsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { getProductPricing } from './lib/catalog.js';
+import { useDemo } from './hooks/useDemo.js';
 
-// 1. Tạo Context
-const CartContext = createContext();
+import { CartContext } from './hooks/useCart.js';
 
-// 2. Tạo "Provider" (Nhà cung cấp)
 export function CartProvider({ children }) {
+  const { isDemoMode } = useDemo();
+  const getStorage = () => (isDemoMode ? sessionStorage : localStorage);
+  const key = isDemoMode ? 'gromind_demo_cart' : 'cart';
   const [cartItems, setCartItems] = useState(() => {
-    // Khởi tạo từ localStorage nếu có
     try {
-      const raw = localStorage.getItem('cart');
-      return raw ? JSON.parse(raw) : [];
+      const raw = getStorage().getItem(key);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
-  }); // State chứa các sản phẩm
+  });
 
-  // Đồng bộ cartItems vào localStorage mỗi khi thay đổi
   useEffect(() => {
     try {
-      localStorage.setItem('cart', JSON.stringify(cartItems));
+      (isDemoMode ? sessionStorage : localStorage).setItem(key, JSON.stringify(cartItems));
     } catch {
       // Ignore write errors (e.g., storage full)
     }
-  }, [cartItems]);
+  }, [cartItems, isDemoMode, key]);
 
-  // === HÀM THÊM SẢN PHẨM ===
-  const addToCart = (product) => {
+  const addToCart = (product, quantityToAdd = 1) => {
+    const qty = Math.max(1, Number(quantityToAdd) || 1);
     setCartItems((prevItems) => {
       const existingItem = prevItems.find((item) => item._id === product._id);
 
       if (existingItem) {
-        // Nếu đã có, tăng số lượng lên 1
         return prevItems.map((item) =>
           item._id === product._id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, ...product, quantity: item.quantity + qty }
             : item,
         );
-      } else {
-        // Nếu chưa có, thêm vào với số lượng là 1
-        return [...prevItems, { ...product, quantity: 1 }];
       }
+      return [...prevItems, { ...product, quantity: qty }];
     });
   };
 
-  // === HÀM GIẢM SỐ LƯỢNG ===
   const decreaseQuantity = (productId) => {
     setCartItems((prevItems) => {
       const existingItem = prevItems.find((item) => item._id === productId);
 
-      // Nếu số lượng là 1, thì giảm cũng đồng nghĩa là xóa
-      if (existingItem && existingItem.quantity === 1) {
+      if (existingItem && existingItem.quantity <= 1) {
         return prevItems.filter((item) => item._id !== productId);
       }
 
-      // Ngược lại, chỉ giảm số lượng
       return prevItems.map((item) =>
         item._id === productId
           ? { ...item, quantity: item.quantity - 1 }
@@ -63,28 +59,23 @@ export function CartProvider({ children }) {
     });
   };
 
-  // === HÀM XÓA SẢN PHẨM ===
   const removeFromCart = (productId) => {
     setCartItems((prevItems) =>
       prevItems.filter((item) => item._id !== productId),
     );
   };
 
-  // === HÀM XÓA TẤT CẢ (THÊM MỚI) ===
   const clearCart = () => {
     setCartItems([]);
   };
 
-  // Tính tổng số lượng sản phẩm (itemCount)
   const itemCount = cartItems.reduce((total, item) => total + item.quantity, 0);
 
-  // Tính tổng tiền
-  const totalAmount = cartItems.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0,
-  );
+  const totalAmount = cartItems.reduce((total, item) => {
+    const { finalPrice } = getProductPricing(item);
+    return total + finalPrice * item.quantity;
+  }, 0);
 
-  // 3. Giá trị cung cấp cho các component con
   const value = {
     cartItems,
     addToCart,
@@ -96,9 +87,4 @@ export function CartProvider({ children }) {
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
-}
-
-// 4. "Hook" tùy chỉnh (Custom Hook)
-export function useCart() {
-  return useContext(CartContext);
 }

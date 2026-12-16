@@ -1,42 +1,39 @@
-// Enhanced ProductCard Component
+// src/components/ProductCard.jsx
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useCart } from '../CartContext.jsx';
-import { useAuth } from '../AuthContext.jsx';
+import { Link } from 'react-router-dom';
+import { useCart } from '../hooks/useCart.js';
+import { useAuth } from '../hooks/useAuth.js';
 import { toast } from '../lib/toast.js';
+import { slugifyVietnamese } from '../lib/vietnamese.js';
+import { formatVnd, getProductPricing } from '../lib/catalog.js';
+import { ProductVisual } from './GroceryArtwork.jsx';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-  Heart,
-  ShoppingCart,
-  Star,
-  Truck,
-  Shield,
-  ChevronRight,
-} from 'lucide-react';
+import { Heart, ShoppingCart, Clock } from 'lucide-react';
 
-function ProductCard({ product }) {
-  const navigate = useNavigate();
+function ProductCard({ product, categoryName = '' }) {
   const { addToCart } = useCart();
   const { isAuthenticated, isFavorited, toggleFavorite } = useAuth();
-  const [isHovered, setIsHovered] = useState(false);
-  const [imageLoaded, setImageLoaded] = useState(false);
   const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
 
-  // Kiểm tra trạng thái yêu thích từ context
   const productIsFavorited = isFavorited(product._id);
+  const pricing = getProductPricing(product);
+  const productSlug = slugifyVietnamese(product.name);
+  const detailPath = `/${productSlug}`;
 
   const handleAddToCart = (e) => {
+    e.preventDefault();
     e.stopPropagation();
-    addToCart(product);
+    addToCart(product, 1);
     toast.success(`Đã thêm ${product.name} vào giỏ hàng`);
   };
 
   const handleFavorite = async (e) => {
+    e.preventDefault();
     e.stopPropagation();
 
     if (!isAuthenticated) {
-      toast.error('Vui lòng đăng nhập để thêm vào yêu thích');
+      toast.error('Vui lòng đăng nhập để lưu sản phẩm yêu thích');
       return;
     }
 
@@ -50,203 +47,126 @@ function ProductCard({ product }) {
       } else {
         toast.error(result.error);
       }
-    } catch (error) {
-      toast.error('Có lỗi xảy ra');
+    } catch {
+      toast.error('Không thể cập nhật danh sách yêu thích');
     } finally {
       setIsTogglingFavorite(false);
     }
   };
 
-  // Chỉ hiển thị giá khuyến mãi khi sản phẩm là featured VÀ có discount
-  const hasDiscount = product.isFeatured && product.discountPercent > 0;
-  const discountedPrice = hasDiscount
-    ? Math.round(product.price * (1 - product.discountPercent / 100))
-    : product.price;
-
   return (
-    <Card
-      className="group cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden border-0 shadow-md"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onClick={() => {
-        const slug = product.name
-          .toString()
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/\s+/g, '-')
-          .replace(/[^\w\-]+/g, '')
-          .replace(/\-\-+/g, '-')
-          .replace(/^-+/, '')
-          .replace(/-+$/, '');
-        navigate(`/${slug}`);
-      }}
-    >
-      {/* Product Image Section */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 aspect-square">
-        {/* Discount Badge - chỉ hiển thị khi isFeatured và có discount */}
-        {hasDiscount && (
-          <div className="absolute top-3 left-3 z-20">
-            <span className="bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">
-              -{product.discountPercent}%
+    <Card className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+      {/* Visual Area */}
+      <div className="relative aspect-[4/3] overflow-hidden bg-muted/40">
+        <Link
+          to={detailPath}
+          aria-label={`Xem chi tiết ${product.name}`}
+          className="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        >
+          <ProductVisual
+            product={product}
+            categoryName={categoryName}
+            className="transition-transform duration-500 group-hover:scale-105"
+          />
+        </Link>
+
+        {/* Real Discount Badge — only shown when featured & active discount */}
+        {pricing.hasDiscount && (
+          <div className="absolute top-3 left-3 z-10 pointer-events-none">
+            <span className="inline-flex items-center rounded-full bg-[#D95D22] text-white text-xs font-bold px-2.5 py-1 shadow-sm">
+              -{pricing.discountPercent}%
             </span>
           </div>
         )}
 
-        {/* Favorite Button */}
+        {/* Accessible Favorite Toggle */}
         <button
+          type="button"
           onClick={handleFavorite}
           disabled={isTogglingFavorite}
-          className={`absolute top-3 right-3 z-20 p-2 bg-white/80 backdrop-blur-sm rounded-full shadow-md transition-all duration-200 hover:scale-110 hover:bg-white ${
+          aria-label={
+            productIsFavorited
+              ? `Bỏ ${product.name} khỏi yêu thích`
+              : `Thêm ${product.name} vào yêu thích`
+          }
+          aria-pressed={productIsFavorited}
+          className={`absolute top-3 right-3 z-10 p-2 rounded-full bg-card/90 backdrop-blur-sm border border-border/70 shadow-xs transition-all duration-200 hover:scale-105 cursor-pointer ${
             isTogglingFavorite ? 'opacity-50 cursor-not-allowed' : ''
           }`}
         >
           <Heart
             className={`h-4 w-4 transition-colors ${
-              productIsFavorited ? 'fill-red-500 text-red-500' : 'text-gray-600'
+              productIsFavorited
+                ? 'fill-[#D95D22] text-[#D95D22]'
+                : 'text-muted-foreground hover:text-[#D95D22]'
             }`}
           />
         </button>
-
-        {/* Quick Actions Overlay */}
-        <div
-          className={`absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center transition-opacity duration-300 ${
-            isHovered ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              onClick={handleAddToCart}
-              className="bg-white text-gray-900 hover:bg-gray-100 shadow-lg"
-            >
-              <ShoppingCart className="h-4 w-4 mr-1" />
-              Thêm vào giỏ
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="bg-white/20 backdrop-blur-sm border-white text-white hover:bg-white/30"
-            >
-              <Truck className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Product Image */}
-        <div className="relative w-full h-full">
-          <img
-            src={
-              product.image ||
-              `https://picsum.photos/seed/${product._id}/400/400.jpg`
-            }
-            alt={product.name}
-            className={`w-full h-full object-cover transition-transform duration-500 ${
-              isHovered ? 'scale-110' : 'scale-100'
-            } ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
-            onLoad={() => setImageLoaded(true)}
-          />
-
-          {/* Loading Skeleton */}
-          {!imageLoaded && (
-            <div className="absolute inset-0 bg-gray-200 animate-pulse" />
-          )}
-        </div>
-
-        {/* Product Trust Badges */}
-        <div className="absolute bottom-3 left-3 flex gap-1">
-          {product.isOrganic && (
-            <span className="bg-green-500 text-white text-xs px-2 py-0.5 rounded-full">
-              Hữu cơ
-            </span>
-          )}
-          {product.isFresh && (
-            <span className="bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full">
-              Tươi mới
-            </span>
-          )}
-        </div>
       </div>
 
-      {/* Product Content */}
-      <CardContent className="p-4 bg-white dark:bg-gray-800 transition-colors">
-        {/* Product Name */}
-        <h3 className="font-semibold text-gray-900 dark:text-white mb-2 line-clamp-2 group-hover:text-primary transition-colors">
-          {product.name}
+      {/* Card Body */}
+      <CardContent className="flex flex-1 flex-col p-4">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          {categoryName ? (
+            <span className="text-[11px] font-medium uppercase tracking-wider text-primary/80 truncate">
+              {categoryName}
+            </span>
+          ) : (
+            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              GroMind
+            </span>
+          )}
+          {product.unit && (
+            <span className="text-xs text-muted-foreground shrink-0">
+              {product.unit}
+            </span>
+          )}
+        </div>
+
+        <h3 className="font-semibold text-base text-foreground leading-snug line-clamp-2 min-h-[2.75rem] mb-2">
+          <Link
+            to={detailPath}
+            className="hover:text-primary transition-colors focus-visible:outline-none focus-visible:underline"
+          >
+            {product.name}
+          </Link>
         </h3>
 
-        {/* Rating */}
-        <div className="flex items-center gap-2 mb-2">
-          <div className="flex items-center">
-            {[...Array(5)].map((_, i) => (
-              <Star
-                key={i}
-                className={`h-3 w-3 ${
-                  i < (product.rating || 4)
-                    ? 'fill-yellow-400 text-yellow-400'
-                    : 'text-gray-300'
-                }`}
-              />
-            ))}
-          </div>
-          <span className="text-xs text-gray-500">
-            ({product.reviews || 12} đánh giá)
-          </span>
-        </div>
-
-        {/* Price Section */}
-        <div className="flex items-end justify-between mb-3">
-          <div>
-            {hasDiscount ? (
-              <>
-                <p className="text-lg font-bold text-red-600">
-                  {discountedPrice.toLocaleString('vi-VN')}đ
-                  <span className="text-xs text-gray-500 font-normal">
-                    /{product.unit}
-                  </span>
-                </p>
-                <p className="text-sm text-gray-400 line-through">
-                  {product.price.toLocaleString('vi-VN')}đ
-                </p>
-              </>
-            ) : (
-              <p className="text-lg font-bold text-gray-900 dark:text-white">
-                {product.price.toLocaleString('vi-VN')}đ
-                <span className="text-xs text-gray-500 font-normal">
-                  /{product.unit}
-                </span>
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Stock & Delivery Info */}
-        <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400 mb-3">
-          <div className="flex items-center gap-1">
-            <div
-              className={`w-2 h-2 rounded-full ${
-                product.stock > 10 ? 'bg-green-500' : 'bg-yellow-500'
-              }`}
-            />
+        {/* Optional real discount expiry */}
+        {pricing.hasDiscount && pricing.discountEndTime && (
+          <p className="inline-flex items-center gap-1 text-[11px] text-[#9B3E14] dark:text-[#F6B085] mb-2">
+            <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>
-              {product.stock > 10
-                ? 'Còn hàng'
-                : `Còn ${product.stock} sản phẩm`}
+              Ưu đãi đến{' '}
+              {pricing.discountEndTime.toLocaleDateString('vi-VN')}
             </span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Truck className="h-3 w-3" />
-            <span>Giao trong 2h</span>
-          </div>
+          </p>
+        )}
+
+        {/* Pricing */}
+        <div className="mt-auto pt-2 flex items-baseline gap-2 mb-3">
+          <span
+            className={`text-lg font-bold ${
+              pricing.hasDiscount ? 'text-[#D95D22]' : 'text-foreground'
+            }`}
+          >
+            {formatVnd(pricing.finalPrice)}
+          </span>
+          {pricing.hasDiscount && (
+            <span className="text-xs text-muted-foreground line-through">
+              {formatVnd(pricing.originalPrice)}
+            </span>
+          )}
         </div>
 
-        {/* Add to Cart Button */}
+        {/* Primary Add to Cart CTA */}
         <Button
-          className="w-full bg-primary hover:bg-primary/90 text-white transition-all duration-200 hover:shadow-lg"
+          type="button"
           onClick={handleAddToCart}
+          className="w-full rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
         >
-          <ShoppingCart className="h-4 w-4 mr-2" />
-          Thêm vào giỏ hàng
+          <ShoppingCart className="h-4 w-4 mr-1.5" />
+          Thêm vào giỏ
         </Button>
       </CardContent>
     </Card>

@@ -1,7 +1,7 @@
 // src/ThemeContext.jsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 
-const ThemeContext = createContext();
+import { ThemeContext } from './hooks/useTheme.js';
 
 export function ThemeProvider({ children }) {
   // Lấy theme từ localStorage hoặc mặc định là 'light'
@@ -39,12 +39,4 @@ export function ThemeProvider({ children }) {
       {children}
     </ThemeContext.Provider>
   );
-}
-
-export function useTheme() {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useTheme must be used within ThemeProvider');
-  }
-  return context;
 }

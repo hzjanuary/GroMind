@@ -1,16 +1,17 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Home from './components/Home.jsx';
-import Checkout from './Checkout.jsx';
-import Account from './Account.jsx';
-import MyOrders from './MyOrders.jsx';
-import Favorites from './Favorites.jsx';
-import ProductDetail from './components/ProductDetail.jsx';
-import CategoryDetail from './components/CategoryDetail.jsx';
-import AdminDashboard from './AdminDashboard.jsx';
 import AuthRequired from './AuthRequired.jsx';
 import NotFound from './NotFound.jsx';
 import { ToastContainer } from './Toast.jsx';
+
+const Checkout = lazy(() => import('./Checkout.jsx'));
+const Account = lazy(() => import('./Account.jsx'));
+const MyOrders = lazy(() => import('./MyOrders.jsx'));
+const Favorites = lazy(() => import('./Favorites.jsx'));
+const ProductDetail = lazy(() => import('./components/ProductDetail.jsx'));
+const CategoryDetail = lazy(() => import('./components/CategoryDetail.jsx'));
+const AdminDashboard = lazy(() => import('./AdminDashboard.jsx'));
 
 function App() {
   const [toasts, setToasts] = useState([]);
@@ -33,7 +34,8 @@ function App() {
   return (
     <>
       <ToastContainer toasts={toasts} onClose={removeToast} />
-      <Routes>
+      <Suspense fallback={<p role="status" className="p-8 text-center text-muted-foreground">Đang tải trang…</p>}>
+        <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/account" element={<Account />} />
@@ -44,7 +46,8 @@ function App() {
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/auth-required" element={<AuthRequired />} />
         <Route path="/404" element={<NotFound />} />
-      </Routes>
+        </Routes>
+      </Suspense>
     </>
   );
 }
