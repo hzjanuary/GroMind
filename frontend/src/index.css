@@ -184,3 +184,31 @@ body {
   filter: invert(1) brightness(0.9);
   cursor: pointer;
 }
+
+/* Each synthetic product is framed from one pre-rendered 2 × 2 photo sheet. */
+.demo-catalog-photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #f2e9da;
+  container-type: size;
+  overflow: hidden;
+}
+
+.demo-catalog-photo__frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, calc(100cqh * var(--catalog-photo-ratio, 1.3333333333)));
+  aspect-ratio: var(--catalog-photo-ratio, 1.3333333333);
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+
+.demo-catalog-photo__frame > img {
+  position: absolute;
+  width: 200%;
+  height: 200%;
+  max-width: none;
+  display: block;
+}

@@ -248,6 +248,7 @@ const ProductDetail = () => {
                   <ProductVisual
                     product={product}
                     categoryName={category?.name || ''}
+                    priority
                   />
                   {pricing.hasDiscount && (
                     <span className="absolute top-4 left-4 rounded-full bg-[#D95D22] text-white text-sm font-bold px-3.5 py-1 shadow-sm">

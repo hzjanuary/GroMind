@@ -1,5 +1,5 @@
 // src/components/GroceryArtwork.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Apple,
   Beef,
@@ -9,6 +9,7 @@ import {
   Wheat,
 } from 'lucide-react';
 import { getTrustedImageUrl, getVisualMotif } from '../lib/catalog.js';
+import { getDemoProductPhoto } from '../lib/demoProductPhotos.js';
 
 /**
  * Brand emblem SVG for GroMind (forest leaf + harvest dot).
@@ -319,24 +320,43 @@ export function ProductVisual({
   categoryName = '',
   className = '',
   compact = false,
+  priority = false,
 }) {
-  const [imageError, setImageError] = useState(false);
+  const [failedSrc, setFailedSrc] = useState(null);
   const trustedSrc = getTrustedImageUrl(product?.image);
-
-  useEffect(() => {
-    setImageError(false);
-  }, [trustedSrc]);
+  const demoPhoto = getDemoProductPhoto(product);
+  const imageSrc = trustedSrc || demoPhoto?.src;
+  const loading = priority ? 'eager' : 'lazy';
   const motif = getVisualMotif(
     `${categoryName || product?.categoryName || ''} ${product?.name || ''}`,
   );
 
-  if (trustedSrc && !imageError) {
+  if (demoPhoto && !trustedSrc && failedSrc !== imageSrc) {
+    return (
+      <div className={`demo-catalog-photo ${className}`}>
+        <div className="demo-catalog-photo__frame">
+          <img
+            src={imageSrc}
+            alt={demoPhoto.alt}
+            loading={loading}
+            decoding="async"
+            fetchPriority={priority ? 'high' : 'auto'}
+            style={{ left: `${-100 * demoPhoto.column}%`, top: `${-100 * demoPhoto.row}%` }}
+            onError={() => setFailedSrc(imageSrc)}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (trustedSrc && failedSrc !== imageSrc) {
     return (
       <img
         src={trustedSrc}
         alt={product?.name || 'Sản phẩm GroMind'}
-        loading="lazy"
-        onError={() => setImageError(true)}
+        loading={loading}
+        decoding="async"
+        onError={() => setFailedSrc(imageSrc)}
         className={`w-full h-full object-cover ${className}`}
       />
     );
