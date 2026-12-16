@@ -7,7 +7,8 @@
 Cần Node.js 22.12+ và npm.
 
 ```sh
-cd frontend
+git clone https://github.com/hzjanuary/gromind-storefront.git
+cd gromind-storefront/frontend
 npm ci
 npm run dev -- --host 127.0.0.1
 ```
@@ -26,6 +27,7 @@ Phần thanh toán tạo bản ghi đơn hàng; không có cổng thanh toán tr
 ## Kiểm tra
 
 ```sh
+npm --prefix frontend run lint
 npm --prefix frontend test
 npm --prefix frontend run build
 npm --prefix backend test
