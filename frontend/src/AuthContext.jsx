@@ -10,9 +10,9 @@ import { useDemo } from './hooks/useDemo.js';
 import { AuthContext } from './hooks/useAuth.js';
 
 export function AuthProvider({ children }) {
-  const { isDemoMode } = useDemo();
+  const { isDemoMode, isPublicDemo } = useDemo();
   const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!isDemoMode);
   const [token, setToken] = useState(null);
   const [favorites, setFavorites] = useState([]);
 
@@ -94,7 +94,9 @@ export function AuthProvider({ children }) {
     if (isDemoMode) {
       return {
         success: false,
-        error: 'Chế độ dữ liệu mẫu không lưu yêu thích lên máy chủ.',
+        error: isPublicDemo
+          ? 'Bản xem trước công khai chỉ đọc không lưu sản phẩm yêu thích.'
+          : 'Chế độ dữ liệu mẫu không lưu yêu thích lên máy chủ.',
       };
     }
 
@@ -138,8 +140,9 @@ export function AuthProvider({ children }) {
     if (isDemoMode) {
       return {
         success: false,
-        error:
-          'Đang ở chế độ dữ liệu mẫu cục bộ. Vui lòng quay lại dữ liệu thật để đăng nhập.',
+        error: isPublicDemo
+          ? 'Bản xem trước công khai chỉ đọc không hỗ trợ đăng nhập.'
+          : 'Đang ở chế độ dữ liệu mẫu cục bộ. Vui lòng quay lại dữ liệu thật để đăng nhập.',
       };
     }
 
@@ -171,7 +174,9 @@ export function AuthProvider({ children }) {
     setUser(null);
     setToken(null);
     setFavorites([]);
-    localStorage.removeItem('token');
+    if (!isDemoMode) {
+      localStorage.removeItem('token');
+    }
   };
 
   // Refresh user data from backend (memoized to prevent effect loops)
@@ -197,8 +202,9 @@ export function AuthProvider({ children }) {
     if (isDemoMode) {
       return {
         success: false,
-        error:
-          'Đang ở chế độ dữ liệu mẫu cục bộ. Vui lòng quay lại dữ liệu thật để đăng ký.',
+        error: isPublicDemo
+          ? 'Bản xem trước công khai chỉ đọc không hỗ trợ đăng ký tài khoản.'
+          : 'Đang ở chế độ dữ liệu mẫu cục bộ. Vui lòng quay lại dữ liệu thật để đăng ký.',
       };
     }
 

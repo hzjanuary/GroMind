@@ -29,7 +29,7 @@ import {
 export default function Checkout() {
   const { cartItems, totalAmount, clearCart } = useCart();
   const { user, token, isAuthenticated, isLoading: authLoading } = useAuth();
-  const { isDemoMode, disableDemoMode } = useDemo();
+  const { isDemoMode, isPublicDemo, canExitDemo, disableDemoMode } = useDemo();
   const navigate = useNavigate();
 
   // Wait for auth hydration before redirecting to /auth-required
@@ -71,7 +71,9 @@ export default function Checkout() {
 
     if (isDemoMode) {
       setSubmitError(
-        'Chế độ dữ liệu mẫu cục bộ không hỗ trợ đặt đơn hàng thật.',
+        isPublicDemo
+          ? 'Bản xem trước công khai chỉ đọc không hỗ trợ đặt đơn hàng thật.'
+          : 'Chế độ dữ liệu mẫu cục bộ không hỗ trợ đặt đơn hàng thật.',
       );
       return;
     }
@@ -279,21 +281,28 @@ export default function Checkout() {
         {isDemoMode && (
           <Alert className="mb-6 border-[#E8B894] bg-[#FEF1E6] dark:bg-[#2F1F15] text-[#7D3110] dark:text-[#F6C4A4]">
             <FlaskConical className="h-4 w-4 text-[#D95D22]" />
-            <AlertTitle>Đặt hàng thật bị khóa trong chế độ dữ liệu mẫu</AlertTitle>
+            <AlertTitle>
+              {isPublicDemo
+                ? 'Bản xem trước công khai chỉ đọc — không đặt đơn hàng thật'
+                : 'Đặt hàng thật bị khóa trong chế độ dữ liệu mẫu'}
+            </AlertTitle>
             <AlertDescription className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-1">
               <span>
-                Bạn đang xem trước với dữ liệu cục bộ. Không có đơn hàng thật nào
-                được gửi lên máy chủ.
+                {isPublicDemo
+                  ? 'Bạn đang xem trước với dữ liệu mẫu tổng hợp. Biểu mẫu chỉ để xem giao diện và không gửi đơn hàng lên máy chủ.'
+                  : 'Bạn đang xem trước với dữ liệu cục bộ. Không có đơn hàng thật nào được gửi lên máy chủ.'}
               </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={disableDemoMode}
-                className="shrink-0"
-              >
-                Thoát chế độ mẫu để đặt hàng thật
-              </Button>
+              {canExitDemo && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={disableDemoMode}
+                  className="shrink-0"
+                >
+                  Thoát chế độ mẫu để đặt hàng thật
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         )}

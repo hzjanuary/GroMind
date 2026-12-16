@@ -46,6 +46,7 @@ function App() {
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/auth-required" element={<AuthRequired />} />
         <Route path="/404" element={<NotFound />} />
+        <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
     </>

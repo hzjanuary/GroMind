@@ -28,7 +28,7 @@ import {
 
 function RecipeDialog({ isOpen, onClose, allProducts = [] }) {
   const { addToCart } = useCart();
-  const { isDemoMode, disableDemoMode } = useDemo();
+  const { isDemoMode, isPublicDemo, canExitDemo, disableDemoMode } = useDemo();
   const [activeTab, setActiveTab] = useState('suggest');
 
   // Suggestion tab state
@@ -62,7 +62,9 @@ function RecipeDialog({ isOpen, onClose, allProducts = [] }) {
   const handleGetSuggestion = async () => {
     if (isDemoMode) {
       setSuggestionError(
-        'Chế độ dữ liệu mẫu không gọi API Gemini. Vui lòng quay lại dữ liệu thật để dùng Trợ lý Minder.',
+        isPublicDemo
+          ? 'Bản xem trước công khai chỉ đọc không gọi API Gemini AI.'
+          : 'Chế độ dữ liệu mẫu không gọi API Gemini. Vui lòng quay lại dữ liệu thật để dùng Trợ lý Minder.',
       );
       return;
     }
@@ -100,7 +102,9 @@ function RecipeDialog({ isOpen, onClose, allProducts = [] }) {
   const handleSearch = async () => {
     if (isDemoMode) {
       setSearchError(
-        'Chế độ dữ liệu mẫu không gọi API Gemini. Vui lòng quay lại dữ liệu thật để tìm công thức.',
+        isPublicDemo
+          ? 'Bản xem trước công khai chỉ đọc không gọi API Gemini AI.'
+          : 'Chế độ dữ liệu mẫu không gọi API Gemini. Vui lòng quay lại dữ liệu thật để tìm công thức.',
       );
       return;
     }
@@ -216,17 +220,21 @@ function RecipeDialog({ isOpen, onClose, allProducts = [] }) {
             <FlaskConical className="h-4 w-4 text-[#D95D22]" />
             <AlertDescription className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span>
-                Chế độ dữ liệu mẫu cục bộ không gửi yêu cầu tới dịch vụ Gemini AI.
+                {isPublicDemo
+                  ? 'Bản xem trước công khai chỉ đọc không gửi yêu cầu tới dịch vụ Gemini AI.'
+                  : 'Chế độ dữ liệu mẫu cục bộ không gửi yêu cầu tới dịch vụ Gemini AI.'}
               </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={disableDemoMode}
-                className="h-7 text-xs shrink-0"
-              >
-                Quay lại dữ liệu thật
-              </Button>
+              {canExitDemo && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={disableDemoMode}
+                  className="h-7 text-xs shrink-0"
+                >
+                  Quay lại dữ liệu thật
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         )}

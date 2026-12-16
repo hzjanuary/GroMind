@@ -1,5 +1,7 @@
 # GroMind · Đi chợ thông minh
 
+**[Mở demo GroMind](https://gromind-storefront-demo.vercel.app/)** · Dữ liệu mẫu, không cần tài khoản, không tạo đơn thật.
+
 Ứng dụng demo mua sắm thực phẩm tiếng Việt: danh mục, tìm kiếm có/không dấu, giỏ hàng, yêu thích, tài khoản, đơn hàng và trợ lý công thức Minder. Frontend React/Vite; API Express/MongoDB; Gemini chỉ dùng cho các chức năng công thức được kết nối.
 
 ## Xem giao diện không cần dữ liệu thật
@@ -14,6 +16,23 @@ npm run dev -- --host 127.0.0.1
 ```
 
 Mở địa chỉ Vite hiện ra rồi chọn **Xem thử dữ liệu mẫu cục bộ**. Chế độ này dùng một danh mục minh họa, giỏ riêng theo tab, không đăng nhập, gọi Gemini hay gửi đơn thật. Quay về dữ liệu thật từ thanh thông báo.
+
+## Bản xem trước công khai tĩnh (Public Demo)
+
+Cờ biên dịch `VITE_PUBLIC_DEMO=true` (khớp đúng chuỗi `'true'`) khóa frontend vào chế độ xem trước công khai chỉ đọc bằng dữ liệu mẫu tổng hợp:
+
+- Khởi động thẳng vào dữ liệu mẫu ngay từ lần tải đầu tiên, hiển thị nhãn chỉ đọc và ẩn mọi nút chuyển sang dữ liệu thật trên toàn bộ màn hình.
+- Các đường dẫn trực tiếp (sản phẩm, danh mục, `/checkout`, `/account`, `/orders`, `/favorites`, `/admin`) đều mở được bằng dữ liệu mẫu hoặc thông báo không khả dụng an toàn; không đọc/ghi khóa đăng nhập, không đặt đơn hàng thật và không gọi Gemini AI.
+- Ngoài lớp chặn ở giao diện, `apiClient` tự từ chối mọi yêu cầu mạng ngay tại trình duyệt (fail-closed) trước khi phát sinh HTTP request. Khi không đặt cờ, hành vi kết nối backend và tùy chọn xem thử cục bộ được giữ nguyên.
+
+Build bản tĩnh chỉ gồm frontend (không dùng backend hay secrets):
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run build:demo
+```
+
+Cấu hình `vercel.json` ở thư mục gốc dùng script `build:demo`, xuất gói tĩnh từ `frontend/dist`, rewrite các đường dẫn SPA về `/index.html`, và `.vercelignore` loại trừ `backend/`.
 
 ## Chạy cùng backend
 
