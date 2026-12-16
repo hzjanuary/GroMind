@@ -1,5 +1,7 @@
 # GroMind · Đi chợ thông minh
 
+**[Mở demo GroMind](https://gromind-storefront-demo.vercel.app/)** · Dữ liệu mẫu, không cần tài khoản, không tạo đơn thật.
+
 Ứng dụng demo mua sắm thực phẩm tiếng Việt: danh mục, tìm kiếm có/không dấu, giỏ hàng, yêu thích, tài khoản, đơn hàng và trợ lý công thức Minder. Frontend React/Vite; API Express/MongoDB; Gemini chỉ dùng cho các chức năng công thức được kết nối.
 
 ## Xem giao diện không cần dữ liệu thật
