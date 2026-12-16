@@ -1,3 +1,4 @@
+// src/Toast.jsx
 import { useEffect } from 'react';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 
@@ -5,26 +6,30 @@ export const Toast = ({ id, type, message, onClose }) => {
   useEffect(() => {
     const timer = setTimeout(() => {
       onClose(id);
-    }, 3000);
+    }, 3200);
 
     return () => clearTimeout(timer);
   }, [id, onClose]);
 
   const isSuccess = type === 'success';
   const bgColor = isSuccess
-    ? 'bg-green-500 dark:bg-green-600'
-    : 'bg-red-500 dark:bg-red-600';
+    ? 'bg-[#1F5137] text-[#FAF6EE] border-[#2E6E4D]'
+    : 'bg-[#C43D2C] text-[#FFFDF8] border-[#DE5B4A]';
   const Icon = isSuccess ? CheckCircle2 : AlertCircle;
 
   return (
     <div
-      className={`${bgColor} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-fade-in-right max-w-sm`}
+      role="status"
+      aria-live="polite"
+      className={`${bgColor} border px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 animate-fade-in-right max-w-sm text-sm`}
     >
-      <Icon className="h-5 w-5 shrink-0" />
-      <span className="flex-1">{message}</span>
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="flex-1 leading-snug">{message}</span>
       <button
+        type="button"
         onClick={() => onClose(id)}
-        className="shrink-0 hover:opacity-80 transition-opacity"
+        aria-label="Đóng thông báo"
+        className="shrink-0 hover:opacity-80 transition-opacity p-0.5 rounded"
       >
         <X className="h-4 w-4" />
       </button>

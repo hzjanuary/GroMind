@@ -1,6 +1,7 @@
 // src/LoginDialog.jsx
 import React, { useState } from 'react';
-import { useAuth } from './AuthContext';
+import { useAuth } from './hooks/useAuth.js';
+import { useDemo } from './hooks/useDemo.js';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,21 +14,20 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle, Loader2, User, Mail, Lock } from 'lucide-react';
+import { AlertCircle, Loader2, User, Mail, Lock, FlaskConical } from 'lucide-react';
 
 function LoginDialog({ isOpen, onClose }) {
   const { login, register } = useAuth();
+  const { isDemoMode, disableDemoMode } = useDemo();
   const [activeTab, setActiveTab] = useState('login');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Login form state
   const [loginForm, setLoginForm] = useState({
     emailOrUsername: '',
     password: '',
   });
 
-  // Register form state
   const [registerForm, setRegisterForm] = useState({
     name: '',
     email: '',
@@ -39,28 +39,33 @@ function LoginDialog({ isOpen, onClose }) {
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
-    setIsLoading(true);
 
-    // Validate
-    if (!loginForm.emailOrUsername || !loginForm.password) {
-      setError('Vui lòng điền đầy đủ thông tin');
-      setIsLoading(false);
+    if (isDemoMode) {
+      setError('Không thể đăng nhập trong chế độ dữ liệu mẫu cục bộ.');
       return;
     }
 
+    if (!loginForm.emailOrUsername.trim() || !loginForm.password) {
+      setError('Vui lòng điền đầy đủ thông tin');
+      return;
+    }
+
+    setIsLoading(true);
     try {
-      const result = await login(loginForm.emailOrUsername, loginForm.password);
+      const result = await login(
+        loginForm.emailOrUsername.trim(),
+        loginForm.password,
+      );
 
       if (result.success) {
-        setIsLoading(false);
         onClose();
         setLoginForm({ emailOrUsername: '', password: '' });
       } else {
         setError(result.error);
-        setIsLoading(false);
       }
-    } catch (err) {
+    } catch {
       setError('Đã xảy ra lỗi, vui lòng thử lại');
+    } finally {
       setIsLoading(false);
     }
   };
@@ -68,42 +73,42 @@ function LoginDialog({ isOpen, onClose }) {
   const handleRegister = async (e) => {
     e.preventDefault();
     setError('');
-    setIsLoading(true);
 
-    // Validate
+    if (isDemoMode) {
+      setError('Không thể đăng ký trong chế độ dữ liệu mẫu cục bộ.');
+      return;
+    }
+
     if (
-      !registerForm.name ||
-      !registerForm.email ||
-      !registerForm.username ||
+      !registerForm.name.trim() ||
+      !registerForm.email.trim() ||
+      !registerForm.username.trim() ||
       !registerForm.password
     ) {
       setError('Vui lòng điền đầy đủ thông tin');
-      setIsLoading(false);
       return;
     }
 
     if (registerForm.password !== registerForm.confirmPassword) {
       setError('Mật khẩu xác nhận không khớp');
-      setIsLoading(false);
       return;
     }
 
     if (registerForm.password.length < 6) {
       setError('Mật khẩu phải có ít nhất 6 ký tự');
-      setIsLoading(false);
       return;
     }
 
+    setIsLoading(true);
     try {
       const result = await register(
-        registerForm.name,
-        registerForm.email,
-        registerForm.username,
+        registerForm.name.trim(),
+        registerForm.email.trim(),
+        registerForm.username.trim(),
         registerForm.password,
       );
 
       if (result.success) {
-        setIsLoading(false);
         onClose();
         setRegisterForm({
           name: '',
@@ -114,25 +119,54 @@ function LoginDialog({ isOpen, onClose }) {
         });
       } else {
         setError(result.error);
-        setIsLoading(false);
       }
-    } catch (err) {
+    } catch {
       setError('Đã xảy ra lỗi, vui lòng thử lại');
+    } finally {
       setIsLoading(false);
     }
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[440px] bg-card border-border">
         <DialogHeader>
-          <DialogTitle>Chào mừng đến với GroMind</DialogTitle>
+          <DialogTitle className="text-xl text-foreground">
+            Chào mừng đến với GroMind
+          </DialogTitle>
           <DialogDescription>
-            Đăng nhập hoặc tạo tài khoản để tiếp tục
+            Đăng nhập hoặc tạo tài khoản để lưu địa chỉ, yêu thích và theo dõi đơn hàng.
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        {isDemoMode && (
+          <Alert className="border-[#E8B894] bg-[#FEF1E6] dark:bg-[#2F1F15] text-[#7D3110] dark:text-[#F6C4A4]">
+            <FlaskConical className="h-4 w-4 text-[#D95D22]" />
+            <AlertDescription className="space-y-2">
+              <p>
+                Chế độ dữ liệu mẫu cục bộ đang bật nên không gửi thông tin đăng nhập qua mạng.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={disableDemoMode}
+                className="h-7 text-xs"
+              >
+                Thoát chế độ mẫu để đăng nhập thật
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Tabs
+          value={activeTab}
+          onValueChange={(val) => {
+            setActiveTab(val);
+            setError('');
+          }}
+          className="w-full"
+        >
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="login">Đăng nhập</TabsTrigger>
             <TabsTrigger value="register">Đăng ký</TabsTrigger>
@@ -140,7 +174,7 @@ function LoginDialog({ isOpen, onClose }) {
 
           {/* Login Tab */}
           <TabsContent value="login">
-            <div className="space-y-4">
+            <form onSubmit={handleLogin} className="space-y-4 pt-2">
               <div className="space-y-2">
                 <Label htmlFor="login-email">Email hoặc Tên đăng nhập</Label>
                 <div className="relative">
@@ -157,7 +191,7 @@ function LoginDialog({ isOpen, onClose }) {
                       })
                     }
                     className="pl-10"
-                    disabled={isLoading}
+                    disabled={isLoading || isDemoMode}
                   />
                 </div>
               </div>
@@ -174,9 +208,8 @@ function LoginDialog({ isOpen, onClose }) {
                     onChange={(e) =>
                       setLoginForm({ ...loginForm, password: e.target.value })
                     }
-                    onKeyDown={(e) => e.key === 'Enter' && handleLogin(e)}
                     className="pl-10"
-                    disabled={isLoading}
+                    disabled={isLoading || isDemoMode}
                   />
                 </div>
               </div>
@@ -189,9 +222,9 @@ function LoginDialog({ isOpen, onClose }) {
               )}
 
               <Button
-                onClick={handleLogin}
+                type="submit"
                 className="w-full"
-                disabled={isLoading}
+                disabled={isLoading || isDemoMode}
               >
                 {isLoading ? (
                   <>
@@ -202,38 +235,38 @@ function LoginDialog({ isOpen, onClose }) {
                   'Đăng nhập'
                 )}
               </Button>
-            </div>
+            </form>
           </TabsContent>
 
           {/* Register Tab */}
           <TabsContent value="register">
-            <div className="space-y-4">
-              <div className="space-y-2">
+            <form onSubmit={handleRegister} className="space-y-3.5 pt-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="register-name">Họ tên</Label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="register-name"
                     type="text"
-                    placeholder="Tên của bạn là gì?"
+                    placeholder="Nguyễn Văn A"
                     value={registerForm.name}
                     onChange={(e) =>
                       setRegisterForm({ ...registerForm, name: e.target.value })
                     }
                     className="pl-10"
-                    disabled={isLoading}
+                    disabled={isLoading || isDemoMode}
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="register-username">Tên đăng nhập</Label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="register-username"
                     type="text"
-                    placeholder="Tên đăng nhập (không chứa khoảng trắng)"
+                    placeholder="Không chứa khoảng trắng"
                     value={registerForm.username}
                     onChange={(e) =>
                       setRegisterForm({
@@ -242,12 +275,12 @@ function LoginDialog({ isOpen, onClose }) {
                       })
                     }
                     className="pl-10"
-                    disabled={isLoading}
+                    disabled={isLoading || isDemoMode}
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="register-email">Email</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -263,19 +296,19 @@ function LoginDialog({ isOpen, onClose }) {
                       })
                     }
                     className="pl-10"
-                    disabled={isLoading}
+                    disabled={isLoading || isDemoMode}
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="register-password">Mật khẩu</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="register-password"
                     type="password"
-                    placeholder="••••••••"
+                    placeholder="Tối thiểu 6 ký tự"
                     value={registerForm.password}
                     onChange={(e) =>
                       setRegisterForm({
@@ -284,19 +317,19 @@ function LoginDialog({ isOpen, onClose }) {
                       })
                     }
                     className="pl-10"
-                    disabled={isLoading}
+                    disabled={isLoading || isDemoMode}
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="register-confirm">Xác nhận mật khẩu</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="register-confirm"
                     type="password"
-                    placeholder="••••••••"
+                    placeholder="Nhập lại mật khẩu"
                     value={registerForm.confirmPassword}
                     onChange={(e) =>
                       setRegisterForm({
@@ -304,9 +337,8 @@ function LoginDialog({ isOpen, onClose }) {
                         confirmPassword: e.target.value,
                       })
                     }
-                    onKeyDown={(e) => e.key === 'Enter' && handleRegister(e)}
                     className="pl-10"
-                    disabled={isLoading}
+                    disabled={isLoading || isDemoMode}
                   />
                 </div>
               </div>
@@ -319,9 +351,9 @@ function LoginDialog({ isOpen, onClose }) {
               )}
 
               <Button
-                onClick={handleRegister}
+                type="submit"
                 className="w-full"
-                disabled={isLoading}
+                disabled={isLoading || isDemoMode}
               >
                 {isLoading ? (
                   <>
@@ -329,10 +361,10 @@ function LoginDialog({ isOpen, onClose }) {
                     Đang đăng ký...
                   </>
                 ) : (
-                  'Đăng ký'
+                  'Tạo tài khoản'
                 )}
               </Button>
-            </div>
+            </form>
           </TabsContent>
         </Tabs>
       </DialogContent>

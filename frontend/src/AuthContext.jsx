@@ -1,93 +1,115 @@
 // src/AuthContext.jsx
 import React, {
-  createContext,
-  useContext,
   useState,
   useEffect,
   useCallback,
 } from 'react';
-import axios from 'axios';
+import { apiClient, getAuthConfig } from './lib/api.js';
+import { useDemo } from './hooks/useDemo.js';
 
-const AuthContext = createContext();
-const BACKEND_URL = 'http://localhost:5000';
+import { AuthContext } from './hooks/useAuth.js';
 
 export function AuthProvider({ children }) {
+  const { isDemoMode } = useDemo();
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [token, setToken] = useState(null);
   const [favorites, setFavorites] = useState([]);
 
-  // Load token và user từ localStorage khi app khởi động
-  useEffect(() => {
-    const loadUser = async () => {
-      const savedToken = localStorage.getItem('token');
-
-      if (savedToken) {
-        try {
-          // Verify token với backend
-          const response = await axios.get(`${BACKEND_URL}/api/auth/me`, {
-            headers: {
-              Authorization: `Bearer ${savedToken}`,
-            },
-          });
-
-          if (response.data.success) {
-            setUser(response.data.user);
-            setToken(savedToken);
-            // Load favorites after user is authenticated
-            await loadFavorites(savedToken);
-          } else {
-            // Token không hợp lệ, xóa đi
-            localStorage.removeItem('token');
-          }
-        } catch (error) {
-          console.error('Error loading user:', error);
-          localStorage.removeItem('token');
-        }
-      }
-
-      setIsLoading(false);
-    };
-
-    loadUser();
-  }, []);
-
-  // Load favorites từ backend
+  // Load favorites from backend
   const loadFavorites = useCallback(
     async (authToken) => {
+      const effectiveToken = authToken || token;
+      if (!effectiveToken || isDemoMode) return;
       try {
-        const response = await axios.get(`${BACKEND_URL}/api/favorites`, {
-          headers: {
-            Authorization: `Bearer ${authToken || token}`,
-          },
-        });
+        const response = await apiClient.get(
+          '/favorites',
+          getAuthConfig(effectiveToken),
+        );
         if (response.data.success) {
-          setFavorites(response.data.data);
+          setFavorites(response.data.data || []);
         }
       } catch (error) {
         console.error('Error loading favorites:', error);
       }
     },
-    [token],
+    [token, isDemoMode],
   );
 
-  // Toggle favorite (thêm/xóa sản phẩm khỏi danh sách yêu thích)
+  // Load token and user from localStorage when app initializes
+  useEffect(() => {
+    let active = true;
+
+    const loadUser = async () => {
+      if (isDemoMode) {
+        if (active) setIsLoading(false);
+        return;
+      }
+
+      const savedToken = localStorage.getItem('token');
+
+      if (savedToken) {
+        try {
+          const response = await apiClient.get(
+            '/auth/me',
+            getAuthConfig(savedToken),
+          );
+
+          if (!active) return;
+
+          if (response.data.success) {
+            setUser(response.data.user);
+            setToken(savedToken);
+            const favRes = await apiClient.get(
+              '/favorites',
+              getAuthConfig(savedToken),
+            );
+            if (active && favRes.data.success) {
+              setFavorites(favRes.data.data || []);
+            }
+          } else {
+            localStorage.removeItem('token');
+          }
+        } catch (error) {
+          console.error('Error loading user:', error);
+          if (error.response?.status === 401) {
+            localStorage.removeItem('token');
+          }
+        }
+      }
+
+      if (active) {
+        setIsLoading(false);
+      }
+    };
+
+    loadUser();
+    return () => {
+      active = false;
+    };
+  }, [isDemoMode]);
+
+  // Toggle favorite product
   const toggleFavorite = async (productId) => {
+    if (isDemoMode) {
+      return {
+        success: false,
+        error: 'Chế độ dữ liệu mẫu không lưu yêu thích lên máy chủ.',
+      };
+    }
+
     if (!token) return { success: false, error: 'Vui lòng đăng nhập' };
 
     try {
-      const response = await axios.put(
-        `${BACKEND_URL}/api/favorites/${productId}/toggle`,
+      const response = await apiClient.put(
+        `/favorites/${productId}/toggle`,
         {},
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
+        getAuthConfig(token),
       );
 
       if (response.data.success) {
-        setFavorites(response.data.data);
+        // Reload populated favorites so product details stay intact on /favorites
+        await loadFavorites(token);
         return {
           success: true,
           isFavorited: response.data.isFavorited,
@@ -104,43 +126,47 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Kiểm tra sản phẩm có trong favorites không
+  // Check if product is in favorites
   const isFavorited = (productId) => {
     return favorites.some(
       (fav) => fav.productId?.toString() === productId?.toString(),
     );
   };
 
-  // Hàm đăng nhập (email hoặc username)
+  // Login (email or username)
   const login = async (emailOrUsername, password) => {
+    if (isDemoMode) {
+      return {
+        success: false,
+        error:
+          'Đang ở chế độ dữ liệu mẫu cục bộ. Vui lòng quay lại dữ liệu thật để đăng nhập.',
+      };
+    }
+
     try {
-      const response = await axios.post(`${BACKEND_URL}/api/auth/login`, {
+      const response = await apiClient.post('/auth/login', {
         emailOrUsername,
         password,
       });
 
       if (response.data.success) {
-        const { user, token } = response.data;
+        const { user: loggedInUser, token: newToken } = response.data;
 
-        // Lưu vào state
-        setUser(user);
-        setToken(token);
+        setUser(loggedInUser);
+        setToken(newToken);
+        localStorage.setItem('token', newToken);
 
-        // Lưu token vào localStorage
-        localStorage.setItem('token', token);
-
-        // Load favorites after login
-        await loadFavorites(token);
-
+        await loadFavorites(newToken);
         return { success: true };
       }
+      return { success: false, error: 'Đăng nhập thất bại' };
     } catch (error) {
       const errorMessage = error.response?.data?.error || 'Đăng nhập thất bại';
       return { success: false, error: errorMessage };
     }
   };
 
-  // Hàm đăng xuất
+  // Logout
   const logout = () => {
     setUser(null);
     setToken(null);
@@ -148,26 +174,36 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('token');
   };
 
-  // Refresh user data from backend (useful after profile/address updates)
-  const refreshUser = async () => {
+  // Refresh user data from backend (memoized to prevent effect loops)
+  const refreshUser = useCallback(async () => {
+    if (isDemoMode) return;
     const savedToken = localStorage.getItem('token') || token;
     if (!savedToken) return;
     try {
-      const response = await axios.get(`${BACKEND_URL}/api/auth/me`, {
-        headers: { Authorization: `Bearer ${savedToken}` },
-      });
+      const response = await apiClient.get(
+        '/auth/me',
+        getAuthConfig(savedToken),
+      );
       if (response.data.success) {
         setUser(response.data.user);
       }
     } catch (err) {
       console.error('Error refreshing user:', err);
     }
-  };
+  }, [token, isDemoMode]);
 
-  // Hàm đăng ký
+  // Register
   const register = async (name, email, username, password) => {
+    if (isDemoMode) {
+      return {
+        success: false,
+        error:
+          'Đang ở chế độ dữ liệu mẫu cục bộ. Vui lòng quay lại dữ liệu thật để đăng ký.',
+      };
+    }
+
     try {
-      const response = await axios.post(`${BACKEND_URL}/api/auth/register`, {
+      const response = await apiClient.post('/auth/register', {
         name,
         email,
         username,
@@ -175,17 +211,15 @@ export function AuthProvider({ children }) {
       });
 
       if (response.data.success) {
-        const { user, token } = response.data;
+        const { user: newUser, token: newToken } = response.data;
 
-        // Lưu vào state
-        setUser(user);
-        setToken(token);
-
-        // Lưu token vào localStorage
-        localStorage.setItem('token', token);
+        setUser(newUser);
+        setToken(newToken);
+        localStorage.setItem('token', newToken);
 
         return { success: true };
       }
+      return { success: false, error: 'Đăng ký thất bại' };
     } catch (error) {
       const errorMessage = error.response?.data?.error || 'Đăng ký thất bại';
       return { success: false, error: errorMessage };
@@ -208,12 +242,4 @@ export function AuthProvider({ children }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
-  return context;
 }

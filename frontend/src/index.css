@@ -5,71 +5,137 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Light mode colors - Màu tím nhạt */
-  --color-background: oklch(98% 0.05 280);
-  --color-foreground: oklch(20% 0.05 280);
-  --color-primary: oklch(75% 0.15 280);
-  --color-primary-foreground: oklch(20% 0.05 280);
+  /* Editorial Vietnamese Grocery Storefront: Forest / Warm Cream / Harvest Orange */
+  --color-background: #faf6ee;
+  --color-foreground: #17271e;
 
-  --color-card: oklch(100% 0 0);
-  --color-card-foreground: oklch(30% 0.05 250);
-  --color-secondary: oklch(96% 0.01 250);
-  --color-secondary-foreground: oklch(20% 0.05 250);
-  --color-muted: oklch(96% 0.01 250);
-  --color-muted-foreground: oklch(50% 0.05 250);
-  --color-accent: oklch(94% 0.08 250);
-  --color-accent-foreground: oklch(40% 0.1 250);
+  --color-primary: #1f5137;
+  --color-primary-foreground: #faf6ee;
 
-  --color-border: oklch(91% 0.02 250);
-  --color-input: oklch(96% 0.02 250);
-  --color-ring: oklch(70% 0.15 280);
+  --color-card: #fffdf8;
+  --color-card-foreground: #17271e;
 
-  --radius: 0.5rem;
+  --color-popover: #fffdf8;
+  --color-popover-foreground: #17271e;
+
+  --color-secondary: #edf2e7;
+  --color-secondary-foreground: #1c4430;
+
+  --color-muted: #f2ecdf;
+  --color-muted-foreground: #5a695e;
+
+  --color-accent: #f7e6d4;
+  --color-accent-foreground: #9b3e14;
+
+  --color-destructive: #c43d2c;
+  --color-destructive-foreground: #fffdf8;
+
+  --color-border: #e3dbc8;
+  --color-input: #d9cfb9;
+  --color-ring: #1f5137;
+
+  /* Named Brand Accent Tokens */
+  --color-forest: #1f5137;
+  --color-forest-deep: #143725;
+  --color-forest-soft: #e6f0e9;
+  --color-cream: #faf6ee;
+  --color-cream-warm: #f3ead9;
+  --color-harvest: #d95d22;
+  --color-harvest-hover: #bc4b15;
+  --color-harvest-soft: #fbece2;
+
+  --radius: 0.75rem;
 }
 
-/* Dark mode colors */
+/* Dark mode — deep pine charcoal with warm parchment text and terracotta orange accent */
 .dark {
-  --color-background: oklch(15% 0.05 280);
-  --color-foreground: oklch(98% 0.05 280);
-  --color-primary: oklch(70% 0.15 280);
-  --color-primary-foreground: oklch(98% 0.05 280);
+  --color-background: #101a14;
+  --color-foreground: #f4efe4;
 
-  --color-card: oklch(18% 0.05 280);
-  --color-card-foreground: oklch(98% 0.05 280);
-  --color-secondary: oklch(25% 0.05 280);
-  --color-secondary-foreground: oklch(98% 0.05 280);
-  --color-muted: oklch(25% 0.05 280);
-  --color-muted-foreground: oklch(70% 0.05 280);
-  --color-accent: oklch(60% 0.15 280);
-  --color-accent-foreground: oklch(98% 0.05 280);
+  --color-primary: #3f9366;
+  --color-primary-foreground: #0d1812;
 
-  --color-border: oklch(30% 0.05 280);
-  --color-input: oklch(30% 0.05 280);
-  --color-ring: oklch(70% 0.15 280);
+  --color-card: #16241c;
+  --color-card-foreground: #f4efe4;
+
+  --color-popover: #192920;
+  --color-popover-foreground: #f4efe4;
+
+  --color-secondary: #1e3126;
+  --color-secondary-foreground: #dce8df;
+
+  --color-muted: #1b2b22;
+  --color-muted-foreground: #a5b4a9;
+
+  --color-accent: #32241a;
+  --color-accent-foreground: #f6b085;
+
+  --color-destructive: #e05a47;
+  --color-destructive-foreground: #fffdf8;
+
+  --color-border: #273a2f;
+  --color-input: #2c4034;
+  --color-ring: #4aa574;
+
+  --color-forest: #3f9366;
+  --color-forest-deep: #102419;
+  --color-forest-soft: #1b3124;
+  --color-cream: #16241c;
+  --color-cream-warm: #1d2d23;
+  --color-harvest: #eb7a3f;
+  --color-harvest-hover: #f28c56;
+  --color-harvest-soft: #312117;
 }
 
 * {
   border-color: var(--color-border);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: var(--color-background);
   color: var(--color-foreground);
+  font-family:
+    'Be Vietnam Pro',
+    'Inter',
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
   margin: 0;
   padding: 0;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
 
-/* Smooth scroll behavior */
-html {
-  scroll-behavior: smooth;
+.font-editorial {
+  font-family: 'Cambria', 'Georgia', 'Times New Roman', serif;
+}
+
+/* Subtle paper grain backdrop utility for hero & editorial banners */
+.editorial-surface {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-forest) 8%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+/* Focus ring polish for keyboard navigation */
+:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }
 
 /* Custom scroll animations */
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(20px);
   }
   to {
     opacity: 1;
@@ -80,7 +146,7 @@ html {
 @keyframes fadeInLeft {
   from {
     opacity: 0;
-    transform: translateX(-30px);
+    transform: translateX(-20px);
   }
   to {
     opacity: 1;
@@ -91,7 +157,7 @@ html {
 @keyframes fadeInRight {
   from {
     opacity: 0;
-    transform: translateX(30px);
+    transform: translateX(20px);
   }
   to {
     opacity: 1;
@@ -99,38 +165,22 @@ html {
   }
 }
 
-/* Utility classes cho scroll reveal */
 .animate-fade-in-up {
-  animation: fadeInUp 0.8s ease-out forwards;
+  animation: fadeInUp 0.55s ease-out forwards;
 }
 
 .animate-fade-in-left {
-  animation: fadeInLeft 0.8s ease-out forwards;
+  animation: fadeInLeft 0.55s ease-out forwards;
 }
 
 .animate-fade-in-right {
-  animation: fadeInRight 0.8s ease-out forwards;
+  animation: fadeInRight 0.45s ease-out forwards;
 }
 
-/* Input datetime-local calendar icon color */
-input[type='datetime-local']::-webkit-calendar-picker-indicator {
-  filter: invert(1) brightness(0.9);
-  cursor: pointer;
-}
-
-/* For Firefox */
-input[type='datetime-local']::before {
-  color: white;
-}
-
-/* Date input calendar icon - white/lighter */
-input[type='date']::-webkit-calendar-picker-indicator {
-  filter: invert(1) brightness(0.9);
-  cursor: pointer;
-}
-
-/* Time input clock icon - white/lighter */
-input[type='time']::-webkit-calendar-picker-indicator {
+/* Date/time picker indicators adapt to light & dark */
+.dark input[type='datetime-local']::-webkit-calendar-picker-indicator,
+.dark input[type='date']::-webkit-calendar-picker-indicator,
+.dark input[type='time']::-webkit-calendar-picker-indicator {
   filter: invert(1) brightness(0.9);
   cursor: pointer;
 }
