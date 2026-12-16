@@ -39,7 +39,7 @@ const ProductDetail = () => {
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const { isAuthenticated, isFavorited, toggleFavorite } = useAuth();
-  const { isDemoMode, demoProducts, demoCategories } = useDemo();
+  const { isDemoMode, isPublicDemo, demoProducts, demoCategories } = useDemo();
 
   const [allProducts, setAllProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -127,6 +127,14 @@ const ProductDetail = () => {
 
   const handleToggleFavorite = async () => {
     if (!product) return;
+    if (isDemoMode) {
+      toast.error(
+        isPublicDemo
+          ? 'Bản xem trước công khai chỉ đọc không lưu sản phẩm yêu thích.'
+          : 'Chế độ dữ liệu mẫu không lưu yêu thích lên máy chủ.',
+      );
+      return;
+    }
     if (!isAuthenticated) {
       toast.error('Vui lòng đăng nhập để lưu sản phẩm yêu thích');
       return;

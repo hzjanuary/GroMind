@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../hooks/useCart.js';
 import { useAuth } from '../hooks/useAuth.js';
+import { useDemo } from '../hooks/useDemo.js';
 import { toast } from '../lib/toast.js';
 import { slugifyVietnamese } from '../lib/vietnamese.js';
 import { formatVnd, getProductPricing } from '../lib/catalog.js';
@@ -14,6 +15,7 @@ import { Heart, ShoppingCart, Clock } from 'lucide-react';
 function ProductCard({ product, categoryName = '' }) {
   const { addToCart } = useCart();
   const { isAuthenticated, isFavorited, toggleFavorite } = useAuth();
+  const { isDemoMode, isPublicDemo } = useDemo();
   const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
 
   const productIsFavorited = isFavorited(product._id);
@@ -31,6 +33,15 @@ function ProductCard({ product, categoryName = '' }) {
   const handleFavorite = async (e) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (isDemoMode) {
+      toast.error(
+        isPublicDemo
+          ? 'Bản xem trước công khai chỉ đọc không lưu sản phẩm yêu thích.'
+          : 'Chế độ dữ liệu mẫu không lưu yêu thích lên máy chủ.',
+      );
+      return;
+    }
 
     if (!isAuthenticated) {
       toast.error('Vui lòng đăng nhập để lưu sản phẩm yêu thích');

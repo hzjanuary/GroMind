@@ -18,7 +18,7 @@ import { AlertCircle, Loader2, User, Mail, Lock, FlaskConical } from 'lucide-rea
 
 function LoginDialog({ isOpen, onClose }) {
   const { login, register } = useAuth();
-  const { isDemoMode, disableDemoMode } = useDemo();
+  const { isDemoMode, isPublicDemo, canExitDemo, disableDemoMode } = useDemo();
   const [activeTab, setActiveTab] = useState('login');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -41,7 +41,11 @@ function LoginDialog({ isOpen, onClose }) {
     setError('');
 
     if (isDemoMode) {
-      setError('Không thể đăng nhập trong chế độ dữ liệu mẫu cục bộ.');
+      setError(
+        isPublicDemo
+          ? 'Bản xem trước công khai chỉ đọc không hỗ trợ đăng nhập.'
+          : 'Không thể đăng nhập trong chế độ dữ liệu mẫu cục bộ.',
+      );
       return;
     }
 
@@ -75,7 +79,11 @@ function LoginDialog({ isOpen, onClose }) {
     setError('');
 
     if (isDemoMode) {
-      setError('Không thể đăng ký trong chế độ dữ liệu mẫu cục bộ.');
+      setError(
+        isPublicDemo
+          ? 'Bản xem trước công khai chỉ đọc không hỗ trợ đăng ký tài khoản.'
+          : 'Không thể đăng ký trong chế độ dữ liệu mẫu cục bộ.',
+      );
       return;
     }
 
@@ -144,17 +152,21 @@ function LoginDialog({ isOpen, onClose }) {
             <FlaskConical className="h-4 w-4 text-[#D95D22]" />
             <AlertDescription className="space-y-2">
               <p>
-                Chế độ dữ liệu mẫu cục bộ đang bật nên không gửi thông tin đăng nhập qua mạng.
+                {isPublicDemo
+                  ? 'Bản xem trước công khai chỉ đọc không hỗ trợ đăng nhập hoặc gửi thông tin tài khoản qua mạng.'
+                  : 'Chế độ dữ liệu mẫu cục bộ đang bật nên không gửi thông tin đăng nhập qua mạng.'}
               </p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={disableDemoMode}
-                className="h-7 text-xs"
-              >
-                Thoát chế độ mẫu để đăng nhập thật
-              </Button>
+              {canExitDemo && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={disableDemoMode}
+                  className="h-7 text-xs"
+                >
+                  Thoát chế độ mẫu để đăng nhập thật
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         )}

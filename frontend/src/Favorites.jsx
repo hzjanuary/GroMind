@@ -31,7 +31,7 @@ const Favorites = () => {
     token,
   } = useAuth();
   const { addToCart } = useCart();
-  const { isDemoMode, disableDemoMode } = useDemo();
+  const { isDemoMode, isPublicDemo, canExitDemo, disableDemoMode } = useDemo();
   const [isLoading, setIsLoading] = useState(true);
   const [removingId, setRemovingId] = useState(null);
 
@@ -88,13 +88,16 @@ const Favorites = () => {
               Sản phẩm yêu thích
             </h1>
             <p className="text-sm text-muted-foreground">
-              Danh sách yêu thích gắn với tài khoản người dùng trên máy chủ và
-              không sử dụng thông tin đăng nhập trong chế độ dữ liệu mẫu cục bộ.
+              {isPublicDemo
+                ? 'Danh sách yêu thích gắn với tài khoản máy chủ và không khả dụng trong bản xem trước công khai chỉ đọc.'
+                : 'Danh sách yêu thích gắn với tài khoản người dùng trên máy chủ và không sử dụng thông tin đăng nhập trong chế độ dữ liệu mẫu cục bộ.'}
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <Button type="button" onClick={disableDemoMode}>
-                Quay lại dữ liệu thật
-              </Button>
+              {canExitDemo && (
+                <Button type="button" onClick={disableDemoMode}>
+                  Quay lại dữ liệu thật
+                </Button>
+              )}
               <Button type="button" variant="outline" onClick={() => navigate('/')}>
                 Về cửa hàng
               </Button>

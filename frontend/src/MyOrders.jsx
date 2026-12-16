@@ -21,7 +21,7 @@ import {
 
 export default function MyOrders() {
   const { token, isLoading: authLoading } = useAuth();
-  const { isDemoMode, disableDemoMode } = useDemo();
+  const { isDemoMode, isPublicDemo, canExitDemo, disableDemoMode } = useDemo();
   const navigate = useNavigate();
 
   const [orders, setOrders] = useState([]);
@@ -91,12 +91,16 @@ export default function MyOrders() {
               Đơn hàng của tôi
             </h1>
             <p className="text-sm text-muted-foreground">
-              Lịch sử đơn hàng thật không hiển thị trong chế độ dữ liệu mẫu cục bộ.
+              {isPublicDemo
+                ? 'Lịch sử đơn hàng thật không khả dụng trong bản xem trước công khai chỉ đọc.'
+                : 'Lịch sử đơn hàng thật không hiển thị trong chế độ dữ liệu mẫu cục bộ.'}
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <Button type="button" onClick={disableDemoMode}>
-                Quay lại dữ liệu thật
-              </Button>
+              {canExitDemo && (
+                <Button type="button" onClick={disableDemoMode}>
+                  Quay lại dữ liệu thật
+                </Button>
+              )}
               <Button type="button" variant="outline" onClick={() => navigate('/')}>
                 Về cửa hàng
               </Button>

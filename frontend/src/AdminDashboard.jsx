@@ -24,7 +24,7 @@ import {
 
 export default function AdminDashboard() {
   const { user, token, isAuthenticated } = useAuth();
-  const { isDemoMode, disableDemoMode } = useDemo();
+  const { isDemoMode, isPublicDemo, canExitDemo, disableDemoMode } = useDemo();
   const navigate = useNavigate();
 
   const [orders, setOrders] = useState([]);
@@ -132,12 +132,16 @@ export default function AdminDashboard() {
               Bảng điều khiển Quản trị
             </h1>
             <p className="text-sm text-muted-foreground">
-              Các thao tác quản trị yêu cầu kết nối máy chủ thật và bị tắt trong chế độ dữ liệu mẫu cục bộ.
+              {isPublicDemo
+                ? 'Các thao tác quản trị yêu cầu máy chủ thật và không khả dụng trong bản xem trước công khai chỉ đọc.'
+                : 'Các thao tác quản trị yêu cầu kết nối máy chủ thật và bị tắt trong chế độ dữ liệu mẫu cục bộ.'}
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <Button type="button" onClick={disableDemoMode}>
-                Quay lại dữ liệu thật
-              </Button>
+              {canExitDemo && (
+                <Button type="button" onClick={disableDemoMode}>
+                  Quay lại dữ liệu thật
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"

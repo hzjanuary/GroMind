@@ -5,22 +5,28 @@ import {
   SYNTHETIC_CATEGORIES,
   SYNTHETIC_PRODUCTS,
 } from './lib/demoData.js';
+import {
+  IS_PUBLIC_DEMO,
+  resolveInitialDemoMode,
+  resolveNextDemoMode,
+} from './lib/demoConfig.js';
 
 import { DemoContext } from './hooks/useDemo.js';
 
 function readInitialDemoFlag() {
-  try {
-    return sessionStorage.getItem(DEMO_MODE_STORAGE_KEY) === 'true';
-  } catch {
-    return false;
-  }
+  return resolveInitialDemoMode({
+    publicDemo: IS_PUBLIC_DEMO,
+    readStoredFlag: () => sessionStorage.getItem(DEMO_MODE_STORAGE_KEY),
+  });
 }
 
 export function DemoProvider({ children }) {
-  const [isDemoMode, setIsDemoMode] = useState(readInitialDemoFlag);
+  const [localDemoMode, setLocalDemoMode] = useState(readInitialDemoFlag);
+  const isDemoMode = IS_PUBLIC_DEMO || localDemoMode;
 
   const enableDemoMode = useCallback(() => {
-    setIsDemoMode(true);
+    if (IS_PUBLIC_DEMO) return;
+    setLocalDemoMode(resolveNextDemoMode(true, false));
     try {
       sessionStorage.setItem(DEMO_MODE_STORAGE_KEY, 'true');
     } catch {
@@ -29,7 +35,8 @@ export function DemoProvider({ children }) {
   }, []);
 
   const disableDemoMode = useCallback(() => {
-    setIsDemoMode(false);
+    if (IS_PUBLIC_DEMO) return;
+    setLocalDemoMode(resolveNextDemoMode(false, false));
     try {
       sessionStorage.removeItem(DEMO_MODE_STORAGE_KEY);
     } catch {
@@ -40,6 +47,8 @@ export function DemoProvider({ children }) {
   const value = useMemo(
     () => ({
       isDemoMode,
+      isPublicDemo: IS_PUBLIC_DEMO,
+      canExitDemo: !IS_PUBLIC_DEMO,
       enableDemoMode,
       disableDemoMode,
       demoProducts: SYNTHETIC_PRODUCTS,

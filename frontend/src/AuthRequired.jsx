@@ -6,18 +6,50 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import LoginDialog from './LoginDialog';
 import SimpleLayout from './layouts/SimpleLayout';
 import { useAuth } from './hooks/useAuth.js';
-import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
+import { useDemo } from './hooks/useDemo.js';
+import { ArrowLeft, FlaskConical, Lock, ShieldCheck } from 'lucide-react';
 
 export default function AuthRequired() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
-  const [showLoginDialog, setShowLoginDialog] = useState(true);
+  const { isDemoMode, isPublicDemo, canExitDemo, disableDemoMode } = useDemo();
+  const [showLoginDialog, setShowLoginDialog] = useState(!isDemoMode);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !isDemoMode) {
       navigate('/checkout', { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, isDemoMode, navigate]);
+
+  if (isDemoMode) {
+    return (
+      <SimpleLayout>
+        <div className="container mx-auto px-4 py-10 max-w-xl">
+          <div className="rounded-3xl border border-border bg-card p-8 text-center space-y-4">
+            <FlaskConical className="h-10 w-10 text-[#D95D22] mx-auto" />
+            <h1 className="font-editorial text-2xl font-bold text-foreground">
+              Yêu cầu đăng nhập
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {isPublicDemo
+                ? 'Chức năng đăng nhập không khả dụng trong bản xem trước công khai chỉ đọc.'
+                : 'Chức năng đăng nhập bị tắt trong chế độ dữ liệu mẫu cục bộ.'}
+            </p>
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              {canExitDemo && (
+                <Button type="button" onClick={disableDemoMode}>
+                  Quay lại dữ liệu thật
+                </Button>
+              )}
+              <Button type="button" variant="outline" onClick={() => navigate('/')}>
+                Về cửa hàng
+              </Button>
+            </div>
+          </div>
+        </div>
+      </SimpleLayout>
+    );
+  }
 
   return (
     <SimpleLayout>

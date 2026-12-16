@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../hooks/useCart.js';
 import { useAuth } from '../hooks/useAuth.js';
+import { useDemo } from '../hooks/useDemo.js';
 import LoginDialog from '../LoginDialog.jsx';
 import ThemeToggle from '../ThemeToggle.jsx';
 import DemoModeBanner from './DemoModeBanner.jsx';
@@ -61,6 +62,7 @@ function Header({
     clearCart,
   } = useCart();
   const { user, isAuthenticated, logout } = useAuth();
+  const { isPublicDemo } = useDemo();
   const navigate = useNavigate();
 
   const [searchTerm, setSearchTerm] = useState(initialQuery);
@@ -642,7 +644,7 @@ function Header({
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              ) : (
+              ) : !isPublicDemo ? (
                 <Button
                   type="button"
                   variant="ghost"
@@ -652,7 +654,7 @@ function Header({
                   <LogIn className="mr-1.5 h-4 w-4" />
                   Đăng nhập
                 </Button>
-              )}
+              ) : null}
             </div>
           </div>
 
@@ -754,7 +756,7 @@ function Header({
                   Đơn hàng của tôi
                 </Button>
               )}
-              {!isAuthenticated && (
+              {!isAuthenticated && !isPublicDemo && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -773,10 +775,12 @@ function Header({
         )}
       </div>
 
-      <LoginDialog
-        isOpen={showLoginDialog}
-        onClose={() => setShowLoginDialog(false)}
-      />
+      {!isPublicDemo && (
+        <LoginDialog
+          isOpen={showLoginDialog}
+          onClose={() => setShowLoginDialog(false)}
+        />
+      )}
     </header>
   );
 }

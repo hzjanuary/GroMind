@@ -18,7 +18,7 @@ import {
 
 export default function Account() {
   const { user, token, refreshUser, isAuthenticated } = useAuth();
-  const { isDemoMode, disableDemoMode } = useDemo();
+  const { isDemoMode, isPublicDemo, canExitDemo, disableDemoMode } = useDemo();
   const navigate = useNavigate();
 
   const [name, setName] = useState(user?.name || '');
@@ -57,12 +57,16 @@ export default function Account() {
               Tài khoản của tôi
             </h1>
             <p className="text-sm text-muted-foreground">
-              Thông tin tài khoản và sổ địa chỉ không khả dụng trong chế độ dữ liệu mẫu cục bộ.
+              {isPublicDemo
+                ? 'Thông tin tài khoản và sổ địa chỉ không khả dụng trong bản xem trước công khai chỉ đọc.'
+                : 'Thông tin tài khoản và sổ địa chỉ không khả dụng trong chế độ dữ liệu mẫu cục bộ.'}
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <Button type="button" onClick={disableDemoMode}>
-                Quay lại dữ liệu thật
-              </Button>
+              {canExitDemo && (
+                <Button type="button" onClick={disableDemoMode}>
+                  Quay lại dữ liệu thật
+                </Button>
+              )}
               <Button type="button" variant="outline" onClick={() => navigate('/')}>
                 Về cửa hàng
               </Button>
