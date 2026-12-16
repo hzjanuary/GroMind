@@ -25,6 +25,8 @@ Cờ biên dịch `VITE_PUBLIC_DEMO=true` (khớp đúng chuỗi `'true'`) khóa
 - Các đường dẫn trực tiếp (sản phẩm, danh mục, `/checkout`, `/account`, `/orders`, `/favorites`, `/admin`) đều mở được bằng dữ liệu mẫu hoặc thông báo không khả dụng an toàn; không đọc/ghi khóa đăng nhập, không đặt đơn hàng thật và không gọi Gemini AI.
 - Ngoài lớp chặn ở giao diện, `apiClient` tự từ chối mọi yêu cầu mạng ngay tại trình duyệt (fail-closed) trước khi phát sinh HTTP request. Khi không đặt cờ, hành vi kết nối backend và tùy chọn xem thử cục bộ được giữ nguyên.
 
+**Ảnh danh mục mẫu:** 12 ảnh minh họa GroMind tạo bằng AI, không đại diện cho hàng hóa hoặc bao bì thật. Tham khảo cách trưng bày và hình dáng nguyên liệu từ [Bách hóa XANH](https://www.bachhoaxanh.com/rau-sach/cai-bo-xoi-tui-300gr), [Kingfoodmart](https://kingfoodmart.com/duong/duong-phen-vang-thien-nhien-pro-bien-hoa-tui-500g-1-tui-59410) và [Cún Giỏ](https://cungiominimart.com/cam-sanh-huu-co-chin-cay-trang-trai-ltt.html); không tải về hay nhúng ảnh của các cửa hàng.
+
 Build bản tĩnh chỉ gồm frontend (không dùng backend hay secrets):
 
 ```sh

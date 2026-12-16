@@ -1,5 +1,7 @@
 // src/Checkout.jsx
 import React, { useState, useEffect } from 'react';
+import { ProductVisual } from './components/GroceryArtwork.jsx';
+import { getDemoProductPhoto } from './lib/demoProductPhotos.js';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from './hooks/useCart.js';
 import SimpleLayout from './layouts/SimpleLayout.jsx';
@@ -582,12 +584,19 @@ export default function Checkout() {
                           key={item._id}
                           className="py-2.5 flex justify-between gap-3 text-sm"
                         >
-                          <span className="text-foreground">
-                            {item.name}{' '}
-                            <span className="text-muted-foreground">
-                              × {item.quantity}
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            {getDemoProductPhoto(item) && (
+                              <div className="size-10 shrink-0 overflow-hidden rounded-md border border-border/60">
+                                <ProductVisual product={item} compact />
+                              </div>
+                            )}
+                            <span className="min-w-0 text-foreground">
+                              {item.name}{' '}
+                              <span className="text-muted-foreground">
+                                × {item.quantity}
+                              </span>
                             </span>
-                          </span>
+                          </div>
                           <span className="font-medium shrink-0">
                             {formatVnd(unitPrice * item.quantity)}
                           </span>
